@@ -1,3 +1,5 @@
+import math
+
 import pandas as pd
 from app.config import settings
 from app.services.market_data.yfinance_client import get_ohlcv
@@ -16,7 +18,8 @@ def calculate_atr(ticker: str, period: int = 14) -> float:
             (high - close.shift()).abs(),
             (low - close.shift()).abs(),
         ], axis=1).max(axis=1)
-        return float(tr.rolling(period).mean().iloc[-1])
+        atr = float(tr.rolling(period).mean().iloc[-1])
+        return atr if math.isfinite(atr) else 0.0   # gaps in the data give NaN, which became a NaN stop price
     except Exception:
         return 0.0
 

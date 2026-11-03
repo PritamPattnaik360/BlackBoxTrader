@@ -23,7 +23,7 @@ def _signal(direction: str, ticker: str = "TSLA") -> CompositeSignal:
 @pytest.fixture
 def fake_broker(monkeypatch):
     """Executor wired to an in-memory broker; records every call."""
-    calls = {"flatten": [], "market": [], "stop": [], "bracket": [], "journal": [], "saved": []}
+    calls = {"flatten": [], "market": [], "stop": [], "bracket": [], "oto": [], "journal": [], "saved": []}
     state = {"positions": []}
 
     monkeypatch.setattr(executor, "_dry_run", False)
@@ -33,6 +33,7 @@ def fake_broker(monkeypatch):
     monkeypatch.setattr(broker, "submit_market_order", lambda *a, **k: calls["market"].append(a) or {})
     monkeypatch.setattr(broker, "submit_stop_order", lambda *a, **k: calls["stop"].append(a) or {})
     monkeypatch.setattr(broker, "submit_bracket_order", lambda *a, **k: calls["bracket"].append((a, k)) or {})
+    monkeypatch.setattr(broker, "submit_oto_order", lambda *a, **k: calls["oto"].append(a) or {})
     monkeypatch.setattr(executor.portfolio_limits, "is_halted", lambda eq: False)
     monkeypatch.setattr(executor.portfolio_limits, "check_position_count", lambda n: True)
     monkeypatch.setattr(executor.stop_loss, "calculate_atr", lambda t: 2.0)
@@ -195,3 +196,94 @@ def test_overlapping_scans_run_once(monkeypatch):
 
     asyncio.run(burst())
     assert len(runs) == 2
+
+
+# ── Entries always carry a stop (the post-mortem of the -$4k paper run) ─────
+
+@pytest.fixture
+def swing_ready(monkeypatch):
+    from app.tasks import risk_guard
+    monkeypatch.setattr(settings, "day_trade_only", False)
+    monkeypatch.setattr(settings, "day_trade_entry_cutoff", "23:59")
+    monkeypatch.setattr(risk_guard, "_spy_change_pct", lambda: 0.0)
+
+
+def test_swing_buy_sends_entry_and_stop_as_one_oto_order(fake_broker, swing_ready):
+    calls, _ = fake_broker
+    res = asyncio.run(executor.execute_signal(_signal("BUY", "STX"), 0, 100_000, style="swing"))
+    assert res["action"] == "submitted"
+    ticker, side, qty, stop = calls["oto"][0]
+    assert (ticker, side) == ("STX", "buy") and qty > 0 and stop < 100.0
+    # a separate stop after a market order was rejected by Alpaca as a wash trade
+    assert calls["market"] == [] and calls["stop"] == []
+    assert calls["saved"][0]["stop_price"] == stop
+
+
+def test_failed_day_bracket_falls_back_to_oto_not_market_plus_stop(fake_broker, swing_ready, monkeypatch):
+    calls, _ = fake_broker
+    monkeypatch.setattr(settings, "day_trade_min_score", 0.30)
+    monkeypatch.setattr(settings, "day_trade_min_vwap", 0.35)
+    monkeypatch.setattr(executor, "_pattern_block_reason", lambda now: None)
+    from app.services.trading_engine import loss_guard
+
+    async def no_stops():
+        return []
+    monkeypatch.setattr(loss_guard, "recent_stops", no_stops)
+
+    def reject(*a, **k):
+        raise RuntimeError("bracket rejected")
+    monkeypatch.setattr(broker, "submit_bracket_order", reject)
+    res = asyncio.run(executor.execute_signal(_signal("BUY", "CRL"), 0, 100_000, style="day",
+                                              quant_score=0.5, vwap_score=0.5))
+    assert res["action"] == "submitted"
+    assert len(calls["oto"]) == 1 and calls["market"] == [] and calls["stop"] == []
+
+
+def test_no_entry_without_atr(fake_broker, swing_ready, monkeypatch):
+    calls, _ = fake_broker
+    monkeypatch.setattr(executor.stop_loss, "calculate_atr", lambda t: 0.0)
+    res = asyncio.run(executor.execute_signal(_signal("BUY", "FFIV"), 0, 100_000, style="swing"))
+    assert res["action"] == "skip" and "ATR" in res["reason"]
+    assert calls["oto"] == [] and calls["market"] == []
+
+
+def test_no_new_entries_after_cutoff_for_any_style(fake_broker, swing_ready, monkeypatch):
+    calls, state = fake_broker
+    monkeypatch.setattr(settings, "day_trade_entry_cutoff", "00:00")
+    res = asyncio.run(executor.execute_signal(_signal("BUY", "CRL"), 0, 100_000, style="swing"))
+    assert res["action"] == "skip" and "cutoff" in res["reason"]
+    assert calls["oto"] == []
+    state["positions"] = [_long("CRL", 29.0)]       # exits are never blocked by the cutoff
+    res = asyncio.run(executor.execute_signal(_signal("SELL", "CRL"), 0, 100_000, style="swing"))
+    assert res["action"] == "submitted" and calls["flatten"] == ["CRL"]
+
+
+def test_protective_stop_price(monkeypatch):
+    from app.tasks import risk_guard
+    monkeypatch.setattr(settings, "position_max_loss_pct", 0.15)
+    pos = {"avg_entry_price": 100.0, "current_price": 101.0}
+    stop = risk_guard.protective_stop_price(pos, atr=2.0)
+    assert 85.0 <= stop < 100.0                                   # ATR stop below entry, inside the hard stop
+    assert risk_guard.protective_stop_price(pos, atr=20.0) == 85.0  # never looser than the hard stop
+    under = {"avg_entry_price": 100.0, "current_price": 90.0}     # already through its ATR stop
+    assert risk_guard.protective_stop_price(under, atr=2.0) == 89.0  # below the market, so a valid sell stop
+
+
+def test_protect_unstopped_only_covers_naked_longs(monkeypatch):
+    from app.tasks import risk_guard
+    placed = []
+    monkeypatch.setattr(executor, "_dry_run", False)
+    monkeypatch.setattr(risk_guard, "_stop_failed_at", {})
+    monkeypatch.setattr(broker, "get_open_orders", lambda: [{"ticker": "GPN", "side": "sell"}])
+    monkeypatch.setattr(broker, "submit_stop_order", lambda *a: placed.append(a))
+    from app.services.risk_manager import stop_loss
+    monkeypatch.setattr(stop_loss, "calculate_atr", lambda t: 2.0)
+    positions = [
+        {**_long("GPN", 93.0), "avg_entry_price": 97.0, "current_price": 99.0},   # already has a stop
+        {**_long("CRL", 29.0), "avg_entry_price": 345.0, "current_price": 338.0},
+        {**_long("SPY", -5.0)},                                                    # short: not handled here
+        {**_long("AAPL", 2.0), "contract_symbol": "AAPL261120C00300000"},          # option: no stop orders
+    ]
+    asyncio.run(risk_guard.protect_unstopped(positions))
+    assert [(a[0], a[1], a[2]) for a in placed] == [("CRL", "sell", 29)]
+    assert placed[0][3] < 338.0

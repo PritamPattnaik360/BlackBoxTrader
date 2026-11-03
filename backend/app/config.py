@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     max_drawdown_halt_pct: float = 0.15  # halt if 15% below peak
     daily_loss_halt_pct: float = 0.05    # halt if day P&L < -5%
     market_crash_halt_pct: float = 0.03  # halt if SPY is down 3%+ on the day
+    max_gross_exposure_pct: float = 0.60  # no new long entries once long positions are this share of equity
+    risk_off_spy_drop_pct: float = 0.01   # no new long entries while SPY is down this much on the day
     flatten_on_halt: bool = True         # liquidate all positions when the breaker trips
     position_max_loss_pct: float = 0.15  # hard stop: close any stock position down 15%
     option_max_loss_pct: float = 0.50    # hard stop: close any option position down 50%

@@ -40,3 +40,15 @@ def test_post_mortem_describes_losses():
     text = "\n".join(patterns.post_mortem(losses))
     assert "2 stop-out" in text and "re-entered" in text and "within 5 minutes" in text
     assert patterns.post_mortem([]) == []
+
+
+def test_exposure_brakes(monkeypatch):
+    from app.config import settings
+    from app.services.trading_engine import executor
+    monkeypatch.setattr(settings, "max_gross_exposure_pct", 0.60)
+    monkeypatch.setattr(settings, "risk_off_spy_drop_pct", 0.01)
+    held = [{"qty": 10, "market_value": 55_000.0}, {"qty": -5, "market_value": -9_000.0}]   # shorts don't count
+    assert executor._exposure_block_reason(held, 100_000, 3_000, 0.002) is None
+    assert "exposure" in executor._exposure_block_reason(held, 100_000, 6_000, 0.0)
+    assert "Risk-off" in executor._exposure_block_reason([], 100_000, 1_000, -0.012)
+    assert executor._exposure_block_reason([], 100_000, 1_000, None) is None
