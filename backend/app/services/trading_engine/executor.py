@@ -66,6 +66,20 @@ def _day_entry_block_reason(quant_score: float | None, now_et: datetime,
     return None
 
 
+def _exposure_block_reason(positions: list[dict], equity: float, notional: float,
+                           spy_change: float | None) -> str | None:
+    """Brakes on adding long exposure: a market-wide sell-off, or too much of the account already invested."""
+    if spy_change is not None and spy_change <= -settings.risk_off_spy_drop_pct:
+        return f"Risk-off: SPY {spy_change:+.1%} on the day (limit -{settings.risk_off_spy_drop_pct:.1%}) — no new longs"
+    if equity > 0:
+        long_value = sum(p.get("market_value") or 0.0 for p in positions if (p.get("qty") or 0) > 0)
+        after = (long_value + notional) / equity
+        if after > settings.max_gross_exposure_pct:
+            return (f"Long exposure would be {after:.0%} of equity "
+                    f"(limit {settings.max_gross_exposure_pct:.0%}) — keeping cash in reserve")
+    return None
+
+
 def _pattern_block_reason(now_et: datetime) -> str | None:
     """Learned rule: skip entry hours that lost money in both the older and the recent trades."""
     if not settings.learning_enabled:
@@ -257,6 +271,13 @@ async def execute_signal(
         result.update(action="skip", reason="Day-trade-only mode: no qualifying intraday setup (no overnight/swing entries)")
         return result
 
+    # No new positions into the close, whatever the style. The EOD flatten runs at 15:50/15:56 and
+    # the scan kept going until 16:00, so swing BUYs re-bought the shares just sold and held them overnight.
+    if (signal.direction == "BUY" and held is None
+            and datetime.now(ZoneInfo("America/New_York")).time() > dtime.fromisoformat(settings.day_trade_entry_cutoff)):
+        result.update(action="skip", reason=f"Past entry cutoff ({settings.day_trade_entry_cutoff} ET) — no new positions into the close")
+        return result
+
     if is_day and held is None:
         block = _day_entry_block_reason(quant_score, datetime.now(ZoneInfo("America/New_York")), vwap_score)
         if block:
@@ -313,6 +334,10 @@ async def execute_signal(
             return result
 
     atr      = stop_loss.calculate_atr(signal.ticker)
+    if atr <= 0:
+        # Without an ATR the stop would sit at the entry price — never open a position that has no real stop
+        result.update(action="skip", reason="No ATR for this ticker — can't place a stop, skipping entry")
+        return result
     risk_pct = get_param("risk_per_trade_pct") * size_mult
     if is_day or is_short:
         # Day trade (long or short): stop ~0.6 ATR (roughly half a day's range), target 2R
@@ -322,10 +347,7 @@ async def execute_signal(
     else:
         stop_mult = max(0.8, get_param("atr_stop_multiplier") + stop_mult_adj)
         target_mult = None
-    if atr > 0:
-        qty = position_sizer.atr_based_size(equity, price, atr, risk_pct=risk_pct, stop_mult=stop_mult)
-    else:
-        qty = position_sizer.fixed_fraction_size(equity, price, risk_pct=risk_pct)
+    qty = position_sizer.atr_based_size(equity, price, atr, risk_pct=risk_pct, stop_mult=stop_mult)
     qty = position_sizer.clamp_to_max(qty, price, equity)
 
     if qty <= 0:
@@ -337,6 +359,17 @@ async def execute_signal(
         result.update(action="skip",
                       reason=f"Position ${notional:.0f} exceeds max {settings.max_position_pct:.0%} of equity")
         return result
+
+    if signal.direction == "BUY" and not covering_short:
+        from app.tasks.risk_guard import _spy_change_pct
+        try:
+            spy_change = await asyncio.to_thread(_spy_change_pct)
+        except Exception:
+            spy_change = None
+        block = _exposure_block_reason(live_positions, equity, notional, spy_change)
+        if block:
+            result.update(action="skip", reason=block)
+            return result
 
     if _dry_run:
         logger.info(
@@ -351,21 +384,20 @@ async def execute_signal(
     try:
         from app.services.trading_engine import broker
         stop_price = stop_loss.atr_stop_price(price, atr, side, stop_mult)
-        stop_side  = "sell" if side == "buy" else "buy"
 
         order = None
-        if (is_day or is_short) and atr > 0:
+        if is_day or is_short:
             target = stop_loss.atr_target_price(price, atr, target_mult, side)
             try:
                 order = broker.submit_bracket_order(signal.ticker, qty, stop_price, target, side=side)
                 logger.info(f"[DAYTRADE] {'SHORT' if is_short else 'LONG'} bracket submitted {signal.ticker} x{qty} stop={stop_price} tp={target}")
             except Exception as e:
-                logger.warning(f"Bracket order failed for {signal.ticker} ({e}) — falling back to market+stop")
+                logger.warning(f"Bracket order failed for {signal.ticker} ({e}) — falling back to market+stop (OTO)")
                 order = None
         if order is None:
-            order = broker.submit_market_order(signal.ticker, side, qty)
-            logger.info(f"[{source.upper()}] Order submitted: {order}")
-            broker.submit_stop_order(signal.ticker, stop_side, qty, stop_price)
+            # Entry and stop in ONE order: if it is rejected nothing is bought, so a position never runs unprotected
+            order = broker.submit_oto_order(signal.ticker, side, qty, stop_price)
+            logger.info(f"[{source.upper()}] Order submitted with stop {stop_price}: {order}")
 
         # Persist order with source tag
         await _save_order(
@@ -378,7 +410,7 @@ async def execute_signal(
             from app.services.trading_engine import day_journal
             await day_journal.open_trade(
                 signal.ticker, qty, price, stop_price,
-                stop_loss.atr_target_price(price, atr, target_mult, side) if atr > 0 else None,
+                stop_loss.atr_target_price(price, atr, target_mult, side),
                 bias=bias, quant_score=quant_score, side="short" if is_short else "long",
                 features=_entry_features(components, vwap_score, size_mult, style),
             )

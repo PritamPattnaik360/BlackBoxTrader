@@ -118,6 +118,27 @@ def submit_stop_order(ticker: str, side: str, qty: float, stop_price: float) -> 
     return _order_to_dict(order)
 
 
+def submit_oto_order(ticker: str, side: str, qty: int, stop_price: float) -> dict:
+    """
+    Market entry with its protective stop attached (OTO): the stop goes live when the entry fills.
+    Sending the stop as a separate order right after the market order is rejected by Alpaca
+    ("potential wash trade", opposite-side order still open) and left positions with no stop.
+    GTC so the stop survives overnight. Whole shares only.
+    """
+    from alpaca.trading.requests import MarketOrderRequest, StopLossRequest
+    from alpaca.trading.enums import OrderSide, TimeInForce, OrderClass
+    client = get_trading_client()
+    req = MarketOrderRequest(
+        symbol=ticker,
+        qty=int(qty),
+        side=OrderSide.BUY if side == "buy" else OrderSide.SELL,
+        time_in_force=TimeInForce.GTC,
+        order_class=OrderClass.OTO,
+        stop_loss=StopLossRequest(stop_price=round(stop_price, 2)),
+    )
+    return _order_to_dict(client.submit_order(req))
+
+
 def submit_bracket_order(ticker: str, qty: int, stop_price: float, take_profit_price: float,
                          side: str = "buy") -> dict:
     """
@@ -141,8 +162,19 @@ def submit_bracket_order(ticker: str, qty: int, stop_price: float, take_profit_p
     return _order_to_dict(client.submit_order(req))
 
 
+flattening: set[str] = set()   # symbols mid-flatten — the risk guard must not put a new stop on them
+
+
 def flatten_symbol(symbol: str) -> None:
     """Cancel every open order on `symbol` (stop/bracket legs hold the shares), then liquidate."""
+    flattening.add(symbol)
+    try:
+        _flatten_symbol(symbol)
+    finally:
+        flattening.discard(symbol)
+
+
+def _flatten_symbol(symbol: str) -> None:
     from alpaca.trading.requests import GetOrdersRequest
     from alpaca.trading.enums import QueryOrderStatus
     client = get_trading_client()
@@ -152,6 +184,14 @@ def flatten_symbol(symbol: str) -> None:
             client.cancel_order_by_id(o.id)
         except Exception as e:
             logger.warning(f"Could not cancel order {o.id} on {symbol}: {e}")
+    # Cancels are asynchronous: until they land the shares stay "held_for_orders" and
+    # close_position is rejected with "insufficient qty available".
+    if open_orders:
+        import time
+        for _ in range(10):
+            if not client.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, symbols=[symbol])):
+                break
+            time.sleep(0.3)
     client.close_position(symbol)
 
 
