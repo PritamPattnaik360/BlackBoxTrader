@@ -167,6 +167,19 @@ def _rank(m: pd.DataFrame, bias: str) -> pd.Series:
     return _z(m["rs_63d"]) + 0.5 * _z(m["vol_surge"]) + 0.5 * pullback * m["above_ma50"].astype(float)
 
 
+def pick_candidates(m: pd.DataFrame, bias: str, top_swing: int = 15, top_day: int = 10) -> tuple[list[str], list[str]]:
+    """Rank one day's metrics table into (swing picks, day picks). Also replayed over history."""
+    m = m.copy()
+    m["swing_score"] = _rank(m, bias)
+    swing = m.sort_values("swing_score", ascending=False).head(top_swing).index.tolist()
+
+    # Day-trade candidates: enough range to trade (1.5–7% ATR), very liquid, volume in play
+    dt = m[(m["atr_pct"].between(0.015, 0.07)) & (m["dollar_vol_m"] > 100)].copy()
+    dt["day_score"] = _z(dt["atr_pct"]) + _z(dt["vol_surge"]) + 0.3 * _z(dt["ret_5d"].abs())
+    day = [t for t in dt.sort_values("day_score", ascending=False).index if t not in swing][:top_day]
+    return swing, day
+
+
 def screen(bias: str, top_swing: int = 15, top_day: int = 10, force: bool = False) -> dict:
     """
     Blocking. Returns {"swing": [...], "day": [...], "universe_size": n, "bias": bias,
@@ -212,13 +225,7 @@ def screen(bias: str, top_swing: int = 15, top_day: int = 10, force: bool = Fals
         m[col] = m[col].astype(float)
     m["above_ma50"] = m["above_ma50"].astype(bool)
 
-    m["swing_score"] = _rank(m, bias)
-    swing = m.sort_values("swing_score", ascending=False).head(top_swing).index.tolist()
-
-    # Day-trade candidates: enough range to trade (1.5–7% ATR), very liquid, volume in play
-    dt = m[(m["atr_pct"].between(0.015, 0.07)) & (m["dollar_vol_m"] > 100)].copy()
-    dt["day_score"] = _z(dt["atr_pct"]) + _z(dt["vol_surge"]) + 0.3 * _z(dt["ret_5d"].abs())
-    day = [t for t in dt.sort_values("day_score", ascending=False).index if t not in swing][:top_day]
+    swing, day = pick_candidates(m, bias, top_swing, top_day)
 
     details = {
         t: {k: (round(float(m.at[t, k]), 4) if k != "above_ma50" else bool(m.at[t, k]))
