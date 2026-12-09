@@ -91,43 +91,47 @@ def compute_bias() -> dict:
         if len(spy) < 60:
             return _neutral_context("not enough SPY history")
         vix_s = close["^VIX"].dropna() if "^VIX" in close else pd.Series(dtype=float)
-
-        price = float(spy.iloc[-1])
-        ma50  = float(spy.tail(50).mean())
-        ma200 = float(spy.tail(200).mean()) if len(spy) >= 200 else float(spy.mean())
-        vix   = float(vix_s.iloc[-1]) if len(vix_s) else None
-        ret_20d = price / float(spy.iloc[-21]) - 1 if len(spy) > 21 else 0.0
-
-        score = 0
-        score += 1 if price > ma200 else -1
-        score += 1 if ma50 > ma200 else -1
-        score += 1 if price > ma50 else -1
-        if ret_20d > 0.02:
-            score += 1
-        elif ret_20d < -0.04:
-            score -= 1
-        if vix is not None:
-            if vix < 18:
-                score += 1
-            elif vix > 30:
-                score -= 2
-            elif vix > 24:
-                score -= 1
-
-        bias = "bull" if score >= 2 else "bear" if score <= -2 else "neutral"
-        return {
-            "bias": bias, "score": score,
-            "vix": round(vix, 2) if vix is not None else None,
-            "spy_price": round(price, 2),
-            "spy_vs_200dma_pct": round((price / ma200 - 1) * 100, 2),
-            "spy_vs_50dma_pct": round((price / ma50 - 1) * 100, 2),
-            "ret_20d_pct": round(ret_20d * 100, 2),
-            "ma50_above_ma200": ma50 > ma200,
-            "reason": "SPY trend + VIX",
-        }
+        return bias_from_series(spy, vix_s)
     except Exception as e:
         logger.warning(f"Market bias detection failed, defaulting to neutral: {e}")
         return _neutral_context(f"error: {e}")
+
+
+def bias_from_series(spy, vix_s) -> dict:
+    """The bias vote from daily closes (also replayed over history by scripts/build_replay_panel.py)."""
+    price = float(spy.iloc[-1])
+    ma50  = float(spy.tail(50).mean())
+    ma200 = float(spy.tail(200).mean()) if len(spy) >= 200 else float(spy.mean())
+    vix   = float(vix_s.iloc[-1]) if len(vix_s) else None
+    ret_20d = price / float(spy.iloc[-21]) - 1 if len(spy) > 21 else 0.0
+
+    score = 0
+    score += 1 if price > ma200 else -1
+    score += 1 if ma50 > ma200 else -1
+    score += 1 if price > ma50 else -1
+    if ret_20d > 0.02:
+        score += 1
+    elif ret_20d < -0.04:
+        score -= 1
+    if vix is not None:
+        if vix < 18:
+            score += 1
+        elif vix > 30:
+            score -= 2
+        elif vix > 24:
+            score -= 1
+
+    bias = "bull" if score >= 2 else "bear" if score <= -2 else "neutral"
+    return {
+        "bias": bias, "score": score,
+        "vix": round(vix, 2) if vix is not None else None,
+        "spy_price": round(price, 2),
+        "spy_vs_200dma_pct": round((price / ma200 - 1) * 100, 2),
+        "spy_vs_50dma_pct": round((price / ma50 - 1) * 100, 2),
+        "ret_20d_pct": round(ret_20d * 100, 2),
+        "ma50_above_ma200": ma50 > ma200,
+        "reason": "SPY trend + VIX",
+    }
 
 
 def refresh_bias(force: bool = False) -> dict:
