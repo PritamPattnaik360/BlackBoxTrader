@@ -1,12 +1,18 @@
 import asyncio
 import logging
+import sys
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import router as v1_router
 from app.api.ws.stream import router as ws_router
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# stdout, so pm2 files normal output under logs/backend.log and keeps backend-error.log for crashes
+logging.basicConfig(level=logging.INFO, stream=sys.stdout,
+                    format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# Per-run scheduler heartbeats and per-request HTTP lines were most of a 584 MB log; keep only their warnings
+for _noisy in ("apscheduler", "httpx", "httpcore", "yfinance", "urllib3"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 

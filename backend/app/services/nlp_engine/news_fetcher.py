@@ -110,7 +110,8 @@ async def _fetch_yfinance_news(ticker: str) -> list[dict]:
         logger.debug(f"yfinance news: {len(results)} articles for {ticker}")
         return results
     except Exception as e:
-        logger.warning(f"yfinance news error for {ticker}: {e}")
+        # The RSS fallback runs next; at WARNING this was one line per ticker per scan for weeks
+        logger.debug(f"yfinance news error for {ticker}: {e}")
         return []
 
 
