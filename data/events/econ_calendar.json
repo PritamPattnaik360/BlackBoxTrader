@@ -1,0 +1,698 @@
+{
+ "_about": "High-impact US economic releases. Times are US Eastern. Fill in the next year when the agencies publish it; the bot warns when fewer than 30 days remain.",
+ "_sources": {
+  "fomc": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm (statement at 2:00 pm ET on the last meeting day; 2027 dates are tentative until confirmed at the previous meeting)",
+  "cpi": "https://www.bls.gov/schedule/news_release/cpi.htm and https://www.bls.gov/schedule/2026/home.htm, /2027/home.htm",
+  "jobs": "https://www.bls.gov/schedule/news_release/empsit.htm and the BLS yearly calendars",
+  "gdp": "https://www.bea.gov/news/schedule/full and https://www.bea.gov/news/schedule/next-year",
+  "pce": "https://www.bea.gov/news/schedule/full and https://www.bea.gov/news/schedule/next-year"
+ },
+ "_retrieved": "2026-12-09",
+ "covers_until": "2027-12-22",
+ "events": [
+  {
+   "date": "2026-01-09",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-01-13",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-01-22",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-01-22",
+   "time": "10:00",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-01-28",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision"
+  },
+  {
+   "date": "2026-02-11",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-02-13",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-02-20",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-02-20",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-03-06",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-03-11",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-03-13",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-03-13",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-03-18",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision + projections"
+  },
+  {
+   "date": "2026-04-03",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-04-09",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-04-09",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-04-10",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-04-29",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision"
+  },
+  {
+   "date": "2026-04-30",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-04-30",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-05-08",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-05-12",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-05-28",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-05-28",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-06-05",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-06-10",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-06-17",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision + projections"
+  },
+  {
+   "date": "2026-06-25",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-06-25",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-07-02",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-07-14",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-07-29",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision"
+  },
+  {
+   "date": "2026-07-30",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-07-30",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-08-07",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-08-12",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-08-26",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-08-26",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-09-04",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-09-11",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-09-16",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision + projections"
+  },
+  {
+   "date": "2026-09-30",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-09-30",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-10-02",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-10-14",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-10-28",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision"
+  },
+  {
+   "date": "2026-10-29",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-10-29",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-11-06",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-11-10",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-11-25",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-11-25",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2026-12-04",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2026-12-09",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision + projections"
+  },
+  {
+   "date": "2026-12-10",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2026-12-23",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2026-12-23",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-01-08",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-01-13",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-01-27",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision"
+  },
+  {
+   "date": "2027-01-28",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-01-28",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-02-05",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-02-11",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-02-25",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-02-25",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-03-05",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-03-10",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-03-17",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision + projections"
+  },
+  {
+   "date": "2027-03-31",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-03-31",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-04-02",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-04-13",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-04-28",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision"
+  },
+  {
+   "date": "2027-04-29",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-04-29",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-05-07",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-05-12",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-05-27",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-05-27",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-06-04",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-06-09",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision + projections"
+  },
+  {
+   "date": "2027-06-10",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-06-25",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-06-25",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-07-02",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-07-14",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-07-28",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision"
+  },
+  {
+   "date": "2027-07-29",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-07-29",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-08-06",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-08-11",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-08-25",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-08-25",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-09-03",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-09-14",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-09-15",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision + projections"
+  },
+  {
+   "date": "2027-09-30",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-09-30",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-10-08",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-10-14",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-10-27",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision"
+  },
+  {
+   "date": "2027-10-28",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-10-28",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-11-05",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-11-10",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-11-17",
+   "time": "14:00",
+   "type": "fomc",
+   "name": "FOMC rate decision + projections"
+  },
+  {
+   "date": "2027-11-24",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-11-24",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  },
+  {
+   "date": "2027-12-03",
+   "time": "08:30",
+   "type": "jobs",
+   "name": "Jobs report (Employment Situation)"
+  },
+  {
+   "date": "2027-12-10",
+   "time": "08:30",
+   "type": "cpi",
+   "name": "CPI (consumer prices)"
+  },
+  {
+   "date": "2027-12-22",
+   "time": "08:30",
+   "type": "gdp",
+   "name": "GDP estimate"
+  },
+  {
+   "date": "2027-12-22",
+   "time": "08:30",
+   "type": "pce",
+   "name": "PCE inflation (Personal Income and Outlays)"
+  }
+ ]
+}

@@ -95,6 +95,13 @@ def _filter_mode_field(label: str, help_text: str) -> dict:
                 help=help_text + " Log: the trade still goes ahead and the journal records what the filter "
                                  "flagged, so you can check whether it would have helped before enforcing it.")
 
+
+FIELDS.update({
+    "event_filter_mode": _filter_mode_field("Economic releases (Fed, CPI, jobs)",
+        "New day trades and shorts around scheduled releases: after an 8:30 report (CPI, jobs, GDP) until "
+        "10:30 ET, around releases during the session, and from 13:30 ET on Fed decision days."),
+})
+
 # Snapshot of the .env / built-in values, taken before any override is applied
 _BASELINE: dict[str, object] = {}
 
