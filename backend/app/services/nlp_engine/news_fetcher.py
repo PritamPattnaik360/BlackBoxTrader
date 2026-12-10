@@ -53,6 +53,60 @@ def alpaca_news(symbols: str | None, hours: float = ALPACA_LOOKBACK_HOURS, limit
     return out
 
 
+# Market-wide news for the market monitor. Alpaca's general feed is mostly company press releases and
+# analyst notes, with little on the Fed, inflation or the economy, so these keyless RSS feeds carry that.
+MARKET_RSS = (
+    ("google", "https://news.google.com/rss/search?q=%22stock+market%22+OR+%22Wall+Street%22+OR+"
+               "%22Federal+Reserve%22+when:1d&hl=en-US&gl=US&ceid=US:en"),
+    ("cnbc", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"),
+    ("cnbc", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258"),
+)
+_market_rss_cache: dict[str, tuple[float, list[dict]]] = {}
+
+
+def parse_rss(content: bytes, source: str, cutoff: datetime) -> list[dict]:
+    """RSS <item>s newer than cutoff, in the shared news-item shape (undated items are skipped)."""
+    from email.utils import parsedate_to_datetime
+    from xml.etree import ElementTree
+    out = []
+    for item in ElementTree.fromstring(content).iter("item"):
+        title = (item.findtext("title") or "").strip()
+        try:
+            ts = parsedate_to_datetime(item.findtext("pubDate") or "")
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+        except Exception:
+            continue
+        if not title or ts < cutoff:
+            continue
+        out.append({"title": title, "summary": "", "source": source, "published_at": ts.timestamp(),
+                    "symbols": [], "ticker": None, "url": (item.findtext("link") or "").strip() or None})
+    return out
+
+
+def market_rss(hours: float = 6) -> list[dict]:
+    """Blocking. Market and economy headlines from MARKET_RSS from the last `hours` hours.
+    Each feed is cached for 2 minutes; a feed that fails is skipped."""
+    import time
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    out: list[dict] = []
+    for source, url in MARKET_RSS:
+        hit = _market_rss_cache.get(url)
+        if hit and time.time() - hit[0] < ALPACA_CACHE_SECONDS:
+            items = hit[1]
+        else:
+            try:
+                r = httpx.get(url, timeout=10, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"})
+                r.raise_for_status()
+                items = parse_rss(r.content, source, datetime.now(timezone.utc) - timedelta(hours=24))
+            except Exception as e:
+                logger.debug(f"market RSS {source} failed: {e}")
+                continue
+            _market_rss_cache[url] = (time.time(), items)
+        out.extend(i for i in items if i["published_at"] >= cutoff.timestamp())
+    return out
+
+
 async def _fetch_alpaca(ticker: str) -> list[dict]:
     return await asyncio.to_thread(alpaca_news, ticker)
 
