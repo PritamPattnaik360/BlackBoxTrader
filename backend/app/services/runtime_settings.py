@@ -100,6 +100,9 @@ FIELDS.update({
     "event_filter_mode": _filter_mode_field("Economic releases (Fed, CPI, jobs)",
         "New day trades and shorts around scheduled releases: after an 8:30 report (CPI, jobs, GDP) until "
         "10:30 ET, around releases during the session, and from 13:30 ET on Fed decision days."),
+    "earnings_filter_mode": _filter_mode_field("Earnings day",
+        "New day trades and shorts in a stock that reported since the last close (the open gaps on the "
+        "numbers) or reports today. Dates come from Yahoo, looked up once a day per stock."),
 })
 
 # Snapshot of the .env / built-in values, taken before any override is applied
