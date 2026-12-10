@@ -103,6 +103,9 @@ FIELDS.update({
     "earnings_filter_mode": _filter_mode_field("Earnings day",
         "New day trades and shorts in a stock that reported since the last close (the open gaps on the "
         "numbers) or reports today. Dates come from Yahoo, looked up once a day per stock."),
+    "red_flag_filter_mode": _filter_mode_field("Red-flag headlines",
+        "New day-trade longs in a stock with a red-flag headline since 08:00 ET the previous weekday: share "
+        "offering, bankruptcy, investigation, delisting, guidance cut, downgrade, FDA rejection, halt or fraud."),
 })
 
 # Snapshot of the .env / built-in values, taken before any override is applied
