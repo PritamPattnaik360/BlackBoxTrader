@@ -139,6 +139,7 @@ async def _run_signal_scan():
                 quant_summary = {
                     "_quant": quant.components,
                     "headlines": raw,
+                    "news_tags": nlp.news_tags,
                 }
                 db_signal = Signal(
                     ticker=quant.ticker,
@@ -189,6 +190,7 @@ async def _run_signal_scan():
                     reddit_score=None,
                     raw_headlines=nlp.raw_headlines,
                     created_at=datetime.now(timezone.utc),
+                    news_tags=nlp.news_tags,
                 )
                 exec_result = await execute_signal(
                     merged_signal, open_count, equity,
@@ -248,6 +250,7 @@ async def _run_signal_scan():
             reddit_score=None,
             raw_headlines=best_nlp.raw_headlines,
             created_at=datetime.now(timezone.utc),
+            news_tags=best_nlp.news_tags,
         )
         exec_result = await execute_signal(
             forced_signal, open_count, equity,

@@ -1,10 +1,11 @@
 import math
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from app.config import settings
 from app.services.nlp_engine.sentiment import score_texts, label_to_score
 from app.services.nlp_engine.news_fetcher import fetch_news
+from app.services.nlp_engine import headline_tags
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,7 @@ class CompositeSignal:
     reddit_score: float | None   # always None (Reddit disabled)
     raw_headlines: list[dict]
     created_at: datetime
+    news_tags: list[str] = field(default_factory=list)   # headline_tags over all fetched headlines
 
 
 def _recency_weight(published_at: str | float) -> float:
@@ -64,9 +66,11 @@ async def generate_signal(ticker: str) -> CompositeSignal:
     else:
         direction = "HOLD"
 
+    item_tags = [sorted(headline_tags.tag(item.get("title") or "")) for item in news_items]
+    news_tags = sorted({t for tags in item_tags for t in tags})
     raw = [
-        {"title": item["title"], "source": item["source"], "score": res["label"]}
-        for item, res in zip(news_items[:5], scored[:5])
+        {"title": item["title"], "source": item["source"], "score": res["label"], "tags": tags}
+        for item, res, tags in zip(news_items[:5], scored[:5], item_tags[:5])
     ]
 
     return CompositeSignal(
@@ -79,4 +83,5 @@ async def generate_signal(ticker: str) -> CompositeSignal:
         reddit_score=None,
         raw_headlines=raw,
         created_at=datetime.now(timezone.utc),
+        news_tags=news_tags,
     )
