@@ -69,6 +69,15 @@ def _trip(reason: str, detail: str) -> None:
     _state.update(halted=True, reason=reason, detail=detail,
                   tripped_at=datetime.now(ET).isoformat(timespec="seconds"), trip_date=_today())
     _save()
+    try:
+        from app.services.alerts import notifier
+        closing = " and open positions are being closed" if getattr(settings, "flatten_on_halt", False) else ""
+        notifier.notify(f"CIRCUIT BREAKER TRIPPED: {reason}",
+                        "\n".join([detail, "", f"New entries are halted{closing}.",
+                                   "Resume from the Settings page (or POST /api/v1/settings/risk/resume)."]) + "\n",
+                        key=f"breaker:{reason}", force=True)
+    except Exception as e:
+        logger.debug(f"[ALERT] breaker alert not sent: {e}")
 
 
 def _clear() -> None:

@@ -159,3 +159,22 @@ async def kill_switch():
 async def resume_trading():
     portfolio_limits.resume(_current_equity())
     return portfolio_limits.status()
+
+
+@router.get("/alerts")
+async def alert_status():
+    """Email alerts: on/off, whether SMTP is set up, masked recipients, emails sent today."""
+    from app.services.alerts import notifier
+    return notifier.status()
+
+
+@router.post("/alerts/test")
+async def send_test_alert():
+    """Send a test email now (ignores ALERT_EMAIL_ENABLED, the cap and repeat suppression)."""
+    import asyncio
+    from app.services.alerts import notifier
+    try:
+        await asyncio.to_thread(notifier.send_test)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Test email failed: {e}")
+    return {"ok": True, **notifier.status()}

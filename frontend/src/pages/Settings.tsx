@@ -7,6 +7,7 @@ import AutoTradeStatus from '../components/autonomous/AutoTradeStatus'
 import CircuitBreakerPanel from '../components/autonomous/CircuitBreakerPanel'
 import LlmStatusPanel from '../components/advisor/LlmStatusPanel'
 import TradingConfigPanel from '../components/strategy/TradingConfigPanel'
+import EmailAlertsPanel from '../components/autonomous/EmailAlertsPanel'
 
 function ExplainBox({ children }: { children: React.ReactNode }) {
   return (
@@ -75,6 +76,10 @@ export default function Settings() {
       {/* Day-trading / risk / automation settings (editable, persisted) */}
       <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
         <TradingConfigPanel />
+      </div>
+
+      <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
+        <EmailAlertsPanel />
       </div>
 
       {/* Trading Mode */}

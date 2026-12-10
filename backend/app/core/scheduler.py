@@ -14,8 +14,10 @@ async def _refresh_bias():
 
 
 async def _market_news():
+    from app.services.alerts import watch
     from app.services.news import market_monitor
-    await asyncio.to_thread(market_monitor.poll_if_in_hours)
+    if await asyncio.to_thread(market_monitor.poll_if_in_hours) is not None:
+        await asyncio.to_thread(watch.check_held_news)
 
 
 def start():
@@ -54,6 +56,10 @@ def start():
     # Market news mood + shock flag (keyless RSS + Alpaca), weekdays 07:00-16:30 ET; checks the hours itself
     scheduler.add_job(_market_news, "interval", minutes=5, id="market_news", replace_existing=True,
                       max_instances=1, coalesce=True, next_run_time=datetime.now(timezone.utc))
+    # Day summary email (only when ALERT_EMAIL_ENABLED)
+    from app.services.alerts.watch import send_daily_summary
+    scheduler.add_job(send_daily_summary, "cron", day_of_week="mon-fri", hour=16, minute=35,
+                      timezone="America/New_York", id="daily_summary_email", replace_existing=True)
     scheduler.start()
     logger.info("Scheduler started")
 
