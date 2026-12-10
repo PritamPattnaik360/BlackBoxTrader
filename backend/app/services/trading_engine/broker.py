@@ -240,15 +240,24 @@ def get_last_sell_fill(symbol: str, since) -> dict | None:
 def get_last_fill(symbol: str, since, side: str = "sell") -> dict | None:
     """Most recent filled order on `symbol` after `since` for the given side. A long day trade
     exits with a SELL; a short day trade exits (covers) with a BUY. Bracket legs included."""
+    return _pick_fill(symbol, since, side, latest=True)
+
+
+def get_first_fill(symbol: str, since, side: str = "buy") -> dict | None:
+    """Earliest filled order on `symbol` after `since` for the given side: the entry fill of a day trade."""
+    return _pick_fill(symbol, since, side, latest=False)
+
+
+def _pick_fill(symbol: str, since, side: str, latest: bool) -> dict | None:
     from alpaca.trading.requests import GetOrdersRequest
     from alpaca.trading.enums import QueryOrderStatus, OrderSide
     client = get_trading_client()
     orders = client.get_orders(GetOrdersRequest(
         status=QueryOrderStatus.CLOSED, symbols=[symbol],
         side=OrderSide.SELL if side == "sell" else OrderSide.BUY, after=since, limit=50,
-    ))
+    ))   # not nested: bracket/OTO legs are listed as their own orders, so the side filter finds them
     fills = [o for o in orders if o.filled_avg_price and o.filled_at]
     if not fills:
         return None
-    o = max(fills, key=lambda x: x.filled_at)
+    o = (max if latest else min)(fills, key=lambda x: x.filled_at)
     return {"price": float(o.filled_avg_price), "type": str(o.type.value), "filled_at": o.filled_at}
