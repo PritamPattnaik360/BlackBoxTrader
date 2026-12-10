@@ -3,7 +3,7 @@
     10
   ],
   "day": {
-    "min_intraday_score": 0.1,
+    "min_intraday_score": 0.25,
     "reward_risk": 1.2,
     "stop_atr": 0.6
   },
@@ -193,43 +193,96 @@
         "targets hit only 6% while EOD exits are profitable -> reward:risk 1.2",
         "net P&L $-391 over 79 trades -> require intraday score >= 0.1"
       ]
+    },
+    {
+      "date": "2026-12-07",
+      "report": [
+        "weights bull/daily: n=313 - momentum 0.30->0.34 (IC +0.03), nlp 0.20->0.19 (IC -0.27), technical 0.22->0.20 (IC -0.16), trendlines 0.16->0.15 (IC -0.33)",
+        "weights bull/intraday: n=337 - intraday 0.45->0.43 (IC -0.09), nlp 0.14->0.13 (IC -0.10), technical 0.11->0.12 (IC +0.04), trendlines 0.12->0.14 (IC +0.07)",
+        "weights neutral/daily: n=9154 - momentum 0.35->0.32 (IC -0.12), nlp 0.30->0.33 (IC +0.03), trendlines 0.08->0.08 (IC +0.03)",
+        "weights neutral/intraday: n=3316 - intraday 0.27->0.28 (IC +0.00), momentum 0.09->0.10 (IC +0.05), nlp 0.17->0.16 (IC -0.08), technical 0.18->0.18 (IC +0.05), trendlines 0.20->0.19 (IC -0.08)",
+        "weights bear/daily: n=5181 - technical 0.15->0.14 (IC -0.09), momentum 0.12->0.13 (IC +0.09)",
+        "weights bear/intraday: n=1667 - intraday 0.36->0.38 (IC +0.10), technical 0.08->0.07 (IC -0.06)",
+        "net P&L $-1,167 over 45 trades -> require intraday score >= 0.15"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "report": [
+        "weights bull/daily: n=313 - momentum 0.34->0.38 (IC +0.03), nlp 0.19->0.17 (IC -0.27), technical 0.20->0.19 (IC -0.16), trendlines 0.15->0.14 (IC -0.33)",
+        "weights bull/intraday: n=337 - intraday 0.43->0.41 (IC -0.09), nlp 0.13->0.13 (IC -0.10), technical 0.12->0.13 (IC +0.04), trendlines 0.14->0.15 (IC +0.07)",
+        "weights neutral/daily: n=9017 - momentum 0.32->0.29 (IC -0.13), nlp 0.33->0.35 (IC +0.03), trendlines 0.08->0.09 (IC +0.05)",
+        "weights neutral/intraday: n=3476 - intraday 0.28->0.29 (IC -0.00), momentum 0.10->0.11 (IC +0.05), nlp 0.16->0.15 (IC -0.08), trendlines 0.19->0.18 (IC -0.07)",
+        "weights bear/daily: n=5181 - momentum 0.13->0.14 (IC +0.09), technical 0.14->0.12 (IC -0.09)",
+        "weights bear/intraday: n=1782 - intraday 0.38->0.39 (IC +0.08), technical 0.07->0.06 (IC -0.07)",
+        "net P&L $-1,167 over 45 trades -> require intraday score >= 0.2"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "report": [
+        "weights bull/daily: n=313 - momentum 0.38->0.42 (IC +0.03), nlp 0.17->0.16 (IC -0.27), technical 0.19->0.17 (IC -0.16), trendlines 0.14->0.13 (IC -0.33)",
+        "weights bull/intraday: n=337 - intraday 0.41->0.39 (IC -0.09), nlp 0.13->0.12 (IC -0.10), technical 0.13->0.14 (IC +0.04), trendlines 0.15->0.17 (IC +0.07)",
+        "weights neutral/daily: n=9039 - momentum 0.29->0.27 (IC -0.13), nlp 0.35->0.37 (IC +0.02), trendlines 0.09->0.10 (IC +0.05)",
+        "weights neutral/intraday: n=3445 - momentum 0.11->0.11 (IC +0.03), nlp 0.15->0.15 (IC -0.07), trendlines 0.18->0.17 (IC -0.07)",
+        "weights bear/daily: n=5181 - momentum 0.14->0.16 (IC +0.09), technical 0.12->0.11 (IC -0.09)",
+        "weights bear/intraday: n=1831 - intraday 0.39->0.41 (IC +0.07), technical 0.06->0.06 (IC -0.06)",
+        "net P&L $-1,251 over 44 trades -> require intraday score >= 0.25"
+      ]
     }
   ],
-  "updated": "2026-10-30T20:33:10.083283+00:00",
+  "updated": "2026-12-09T21:34:54.761595+00:00",
   "version": 1,
   "weights": {
+    "bear": {
+      "daily": {
+        "mean_reversion": 0.3,
+        "momentum": 0.1571,
+        "nlp": 0.2551,
+        "technical": 0.1134,
+        "trendlines": 0.1743
+      },
+      "intraday": {
+        "intraday": 0.4067,
+        "mean_reversion": 0.16,
+        "momentum": 0.0737,
+        "nlp": 0.1885,
+        "technical": 0.0587,
+        "trendlines": 0.1124
+      }
+    },
     "bull": {
       "daily": {
         "mean_reversion": 0.12,
-        "momentum": 0.2993,
-        "nlp": 0.2,
-        "technical": 0.2173,
-        "trendlines": 0.1634
+        "momentum": 0.4228,
+        "nlp": 0.1575,
+        "technical": 0.1711,
+        "trendlines": 0.1286
       },
       "intraday": {
-        "intraday": 0.4476,
+        "intraday": 0.3878,
         "mean_reversion": 0.08,
-        "momentum": 0.1022,
-        "nlp": 0.14,
-        "technical": 0.1071,
-        "trendlines": 0.1231
+        "momentum": 0.1035,
+        "nlp": 0.1182,
+        "technical": 0.1385,
+        "trendlines": 0.172
       }
     },
     "neutral": {
       "daily": {
         "mean_reversion": 0.18,
-        "momentum": 0.3495,
-        "nlp": 0.305,
-        "technical": 0.0886,
-        "trendlines": 0.0768
+        "momentum": 0.267,
+        "nlp": 0.3734,
+        "technical": 0.08,
+        "trendlines": 0.0997
       },
       "intraday": {
-        "intraday": 0.2717,
+        "intraday": 0.2883,
         "mean_reversion": 0.09,
-        "momentum": 0.0902,
-        "nlp": 0.1712,
-        "technical": 0.1766,
-        "trendlines": 0.2003
+        "momentum": 0.1128,
+        "nlp": 0.1471,
+        "technical": 0.187,
+        "trendlines": 0.1748
       }
     }
   }
