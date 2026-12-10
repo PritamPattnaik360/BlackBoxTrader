@@ -15,7 +15,7 @@ triggers an immediate flatten.
 """
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -47,6 +47,26 @@ async def open_trade(ticker: str, qty: float, entry_price: float, stop_price: fl
 
 def _aware(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+ENTRY_FILL_LOOKBACK = timedelta(minutes=2)   # the row is written just after the entry order is sent
+
+
+def _is_short(row: DayTrade) -> bool:
+    return (getattr(row, "side", None) or "long") == "short"
+
+
+def _set_feature(row: DayTrade, **kv) -> None:
+    # Reassign (not mutate) so SQLAlchemy notices the JSON column changed
+    row.features = {**(row.features or {}), **kv}
+
+
+def _record_entry_fill(row: DayTrade, price: float | None) -> None:
+    """Replace the pre-trade quote stored at entry with the real fill price (once)."""
+    if not price or (row.features or {}).get("entry_filled"):
+        return
+    _set_feature(row, entry_filled=True, entry_quote=row.entry_price)
+    row.entry_price = price
 
 
 def _close(row: DayTrade, price: float, reason: str, when: datetime | None = None) -> None:
@@ -85,11 +105,17 @@ async def reconcile() -> None:
             symbol = row.contract_symbol or row.ticker
             pos = held.get(symbol)
 
+            entry_side = "sell" if _is_short(row) else "buy"
+            exit_side = "buy" if _is_short(row) else "sell"   # a short exits (covers) with a BUY
+
             if pos is not None:
+                # Alpaca's average entry price is the real fill (the row was written with the pre-trade quote)
+                if abs(pos.get("qty") or 0) == row.qty:
+                    _record_entry_fill(row, pos.get("avg_entry_price"))
                 # Still open: enforce same-day profit-taking / stop on the fallback path
                 px = pos.get("current_price") or 0.0
                 reason = None
-                if (getattr(row, "side", None) or "long") == "short":
+                if _is_short(row):
                     if row.target_price and px and px <= row.target_price:
                         reason = "take_profit"
                     elif row.stop_price and px >= row.stop_price:
@@ -101,21 +127,32 @@ async def reconcile() -> None:
                 if reason:
                     try:
                         await asyncio.to_thread(broker.flatten_symbol, symbol)
-                        _close(row, px, reason)
+                        # The market close fills after this returns: close the row on the next pass,
+                        # at the real fill price, keeping the reason we flattened for
+                        _set_feature(row, pending_exit_reason=reason)
                     except Exception as e:
                         logger.error(f"Day-trade flatten failed for {symbol}: {e}")
                 continue
 
-            # No longer held → find how it exited
+            # No longer held → find how it entered and exited
+            if not (row.features or {}).get("entry_filled"):   # closed before a reconcile pass saw it
+                try:
+                    entry = await asyncio.to_thread(broker.get_first_fill, symbol,
+                                                    _aware(row.entry_time) - ENTRY_FILL_LOOKBACK, entry_side)
+                except Exception:
+                    entry = None
+                if entry:
+                    _record_entry_fill(row, entry["price"])
             try:
-                # A long exits with a SELL; a short exits (covers) with a BUY
-                exit_side = "buy" if (getattr(row, "side", None) or "long") == "short" else "sell"
                 fill = await asyncio.to_thread(broker.get_last_fill, symbol, _aware(row.entry_time), exit_side)
             except Exception:
                 fill = None
             if fill:
                 kind = fill["type"]
-                if kind == "limit":
+                pending = (row.features or {}).get("pending_exit_reason")
+                if pending:
+                    reason = pending
+                elif kind == "limit":
                     reason = "take_profit"
                 elif kind in ("stop", "stop_limit", "trailing_stop"):
                     reason = "stop"
