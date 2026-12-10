@@ -2,4 +2,4 @@
 from app.services.filters.base import (  # noqa: F401
     MODES, EntryContext, Verdict, as_features, evaluate, first_enforced, mode, register, registered,
 )
-from app.services.filters import earnings, event  # noqa: F401,E402  (register "earnings", "event")
+from app.services.filters import earnings, event, red_flag  # noqa: F401,E402  (each registers itself)
