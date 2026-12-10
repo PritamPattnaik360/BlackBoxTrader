@@ -21,6 +21,8 @@ from dataclasses import dataclass
 logger = logging.getLogger(__name__)
 
 BIAS_TTL_SECONDS = 30 * 60
+NEWS_VOTE_AT = 0.3            # market news mood (news.market_monitor) at or beyond +/- this is a vote
+NEWS_MAX_AGE_S = 45 * 60      # older news state isn't used
 
 
 @dataclass(frozen=True)
@@ -91,14 +93,52 @@ def compute_bias() -> dict:
         if len(spy) < 60:
             return _neutral_context("not enough SPY history")
         vix_s = close["^VIX"].dropna() if "^VIX" in close else pd.Series(dtype=float)
-        return bias_from_series(spy, vix_s)
+        return with_news_vote(spy, vix_s)
     except Exception as e:
         logger.warning(f"Market bias detection failed, defaulting to neutral: {e}")
         return _neutral_context(f"error: {e}")
 
 
-def bias_from_series(spy, vix_s) -> dict:
-    """The bias vote from daily closes (also replayed over history by scripts/build_replay_panel.py)."""
+def news_vote(news_score: float | None) -> int:
+    if news_score is None:
+        return 0
+    return 1 if news_score >= NEWS_VOTE_AT else -1 if news_score <= -NEWS_VOTE_AT else 0
+
+
+def _news_score() -> float | None:
+    try:
+        from app.services.news import market_monitor
+        s = market_monitor.fresh_state(NEWS_MAX_AGE_S)
+        return float(s["score"]) if s and s.get("headline_count") else None
+    except Exception as e:
+        logger.debug(f"market news score unavailable: {e}")
+        return None
+
+
+def with_news_vote(spy, vix_s, mode: str | None = None, news_score: float | None = None) -> dict:
+    """bias_from_series plus the market-news vote, by settings.news_bias_mode:
+    off: no news; log: the vote is computed and reported (news_vote, bias_with_news) but the bias ignores
+    it; enforce: the vote counts."""
+    from app.config import settings
+    mode = (mode or getattr(settings, "news_bias_mode", "log")).lower()
+    if mode not in ("log", "enforce"):
+        return bias_from_series(spy, vix_s)
+    news = _news_score() if news_score is None else news_score
+    if mode == "enforce":
+        return bias_from_series(spy, vix_s, news)
+    ctx = bias_from_series(spy, vix_s)
+    if news is not None:
+        alt = bias_from_series(spy, vix_s, news)
+        ctx.update(news_score=alt["news_score"], news_vote=alt["news_vote"], bias_with_news=alt["bias"])
+        if alt["bias"] != ctx["bias"]:
+            logger.info(f"[NEWS] market news ({news:+.2f}) would move the bias {ctx['bias']} -> {alt['bias']} "
+                        f"(news_bias_mode=log, not applied)")
+    return ctx
+
+
+def bias_from_series(spy, vix_s, news_score: float | None = None) -> dict:
+    """The bias vote from daily closes (also replayed over history by scripts/build_replay_panel.py).
+    news_score (market news mood, -1..+1) adds one vote at +/-NEWS_VOTE_AT; the replay never passes it."""
     price = float(spy.iloc[-1])
     ma50  = float(spy.tail(50).mean())
     ma200 = float(spy.tail(200).mean()) if len(spy) >= 200 else float(spy.mean())
@@ -121,9 +161,14 @@ def bias_from_series(spy, vix_s) -> dict:
         elif vix > 24:
             score -= 1
 
+    vote = news_vote(news_score)
+    score += vote
+
     bias = "bull" if score >= 2 else "bear" if score <= -2 else "neutral"
     return {
         "bias": bias, "score": score,
+        "news_score": round(news_score, 3) if news_score is not None else None,
+        "news_vote": vote, "news_vote_applied": news_score is not None,
         "vix": round(vix, 2) if vix is not None else None,
         "spy_price": round(price, 2),
         "spy_vs_200dma_pct": round((price / ma200 - 1) * 100, 2),
