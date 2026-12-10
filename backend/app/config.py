@@ -35,10 +35,6 @@ class Settings(BaseSettings):
     newsapi_key: str = ""
     gnews_api_key: str = ""
 
-    # NLP — absolute path so it works regardless of CWD
-    finbert_model_path: str = str(Path(__file__).parents[2] / "data" / "models" / "finbert")
-    finbert_batch_size: int = 32
-
     # Scheduler intervals (seconds)
     signal_scan_interval: int = 300      # 5 minutes (intraday)
     portfolio_sync_interval: int = 60    # 1 minute
