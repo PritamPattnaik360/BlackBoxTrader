@@ -13,8 +13,12 @@ import { TradeStrip } from './TradeVisuals'
 const toDisplay = (f: ConfigField, v: ConfigValue) => (f.pct && typeof v === 'number' ? +(v * 100).toFixed(4) : v)
 const fromDisplay = (f: ConfigField, v: number) => (f.pct ? +(v / 100).toFixed(6) : v)
 
+// Labels for filter modes; any other choice value is shown as-is
+const CHOICE_LABELS: Record<string, string> = { off: 'Off', log: 'Log only', enforce: 'Enforce' }
+
 function fmtValue(f: ConfigField, v: ConfigValue | null): string {
   if (v == null) return '—'
+  if (f.type === 'choice') return CHOICE_LABELS[String(v)] ?? String(v)
   if (typeof v === 'boolean') return v ? 'On' : 'Off'
   if (typeof v === 'number') return f.pct ? `${(v * 100).toFixed(2)}%` : String(v)
   return String(v)
@@ -72,6 +76,20 @@ function FieldRow({
                 />
                 {f.pct && <span className="text-xs text-gray-500 ml-1">%</span>}
               </div>
+            </div>
+          )}
+          {f.type === 'choice' && (
+            <div role="radiogroup" aria-label={f.label} className="inline-flex rounded-md border border-gray-700 overflow-hidden">
+              {(f.options ?? []).map((opt) => {
+                const active = draftValue === opt
+                const tone = opt === 'enforce' ? 'bg-red-700 text-white' : opt === 'log' ? 'bg-blue-700 text-white' : 'bg-gray-600 text-white'
+                return (
+                  <button key={opt} type="button" role="radio" aria-checked={active} onClick={() => onChange(opt)}
+                    className={`px-2.5 py-1 text-xs border-l border-gray-700 first:border-l-0 ${active ? tone : 'bg-gray-800 text-gray-400 hover:text-white'}`}>
+                    {CHOICE_LABELS[opt] ?? opt}
+                  </button>
+                )
+              })}
             </div>
           )}
           {f.type === 'time' && (

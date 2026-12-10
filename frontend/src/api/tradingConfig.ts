@@ -5,7 +5,7 @@ const api = axios.create({ baseURL: '/api/v1' })
 export interface ConfigField {
   key: string
   label: string
-  type: 'bool' | 'float' | 'int' | 'time'
+  type: 'bool' | 'float' | 'int' | 'time' | 'choice'
   help: string
   value: boolean | number | string
   default: boolean | number | string | null
@@ -17,6 +17,7 @@ export interface ConfigField {
   danger: boolean
   requires_confirm: boolean
   restart: boolean
+  options?: string[] | null   // for type 'choice'
 }
 
 export interface ConfigGroup {

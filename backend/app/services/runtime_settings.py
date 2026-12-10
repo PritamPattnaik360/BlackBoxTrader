@@ -80,10 +80,20 @@ FIELDS: dict[str, dict] = {
 
 GROUPS = [
     ("entries", "Day-trade entries"),
+    ("filters", "News & event filters"),
     ("exits", "Exits & targets"),
     ("risk", "Risk limits"),
     ("automation", "Automation"),
 ]
+
+FILTER_MODE_OPTIONS = ["off", "log", "enforce"]
+
+
+def _filter_mode_field(label: str, help_text: str) -> dict:
+    """A news/event filter's mode: off, log (record 'would skip' but still trade) or enforce (skip)."""
+    return dict(group="filters", label=label, type="choice", options=FILTER_MODE_OPTIONS,
+                help=help_text + " Log: the trade still goes ahead and the journal records what the filter "
+                                 "flagged, so you can check whether it would have helped before enforcing it.")
 
 # Snapshot of the .env / built-in values, taken before any override is applied
 _BASELINE: dict[str, object] = {}
@@ -139,6 +149,11 @@ def coerce(key: str, value):
         if not (_parse_time(spec["min"]) <= v <= _parse_time(spec["max"])):
             raise ValueError(f"must be between {spec['min']} and {spec['max']}")
         return v.strftime("%H:%M")
+    if t == "choice":
+        v = str(value).strip().lower()
+        if v not in spec["options"]:
+            raise ValueError(f"must be one of: {', '.join(spec['options'])}")
+        return v
     raise ValueError("unsupported type")
 
 
@@ -345,6 +360,8 @@ def snapshot() -> dict:
                 "min": spec.get("min"), "max": spec.get("max"), "step": spec.get("step"),
                 "pct": spec.get("pct", False), "danger": spec.get("danger", False),
                 "requires_confirm": spec.get("requires_confirm", False), "restart": spec.get("restart", False),
+                "options": spec.get("options"),
             })
-        groups.append({"id": gid, "label": label, "fields": fields})
+        if fields:
+            groups.append({"id": gid, "label": label, "fields": fields})
     return {"groups": groups, "trading_mode": settings.trading_mode}
