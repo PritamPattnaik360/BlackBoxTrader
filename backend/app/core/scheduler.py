@@ -20,6 +20,12 @@ async def _market_news():
         await asyncio.to_thread(watch.check_held_news)
 
 
+async def _gap_scan():
+    from app.services.universe import gap_scanner
+    if settings.gap_scanner_enabled:
+        await asyncio.to_thread(gap_scanner.scan_if_weekday)
+
+
 def start():
     from app.tasks.signal_scan import run_signal_scan
     from app.tasks.portfolio_sync import run_portfolio_sync
@@ -56,6 +62,10 @@ def start():
     # Market news mood + shock flag (keyless RSS + Alpaca), weekdays 07:00-16:30 ET; checks the hours itself
     scheduler.add_job(_market_news, "interval", minutes=5, id="market_news", replace_existing=True,
                       max_instances=1, coalesce=True, next_run_time=datetime.now(timezone.utc))
+    # Pre-market gap + news scan; its picks join the session's day-trade candidates (gap_scanner_enabled)
+    for minute in (15, 28):
+        scheduler.add_job(_gap_scan, "cron", day_of_week="mon-fri", hour=9, minute=minute,
+                          timezone="America/New_York", id=f"gap_scan_{minute}", replace_existing=True)
     # Day summary email (only when ALERT_EMAIL_ENABLED)
     from app.services.alerts.watch import send_daily_summary
     scheduler.add_job(send_daily_summary, "cron", day_of_week="mon-fri", hour=16, minute=35,

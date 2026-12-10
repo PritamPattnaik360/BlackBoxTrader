@@ -97,6 +97,7 @@ class Settings(BaseSettings):
     # shortable, easy-to-borrow stock. In LIVE mode it also needs ALLOW_SHORT_LIVE=true.
     enable_short_day_trades: bool = True
     allow_short_live: bool = False
+    gap_scanner_enabled: bool = True     # 09:15 / 09:28 ET: up to 5 stocks gapping 3%+ on pre-market volume join the day picks
 
     # News & event entry filters (app/services/filters): "off", "log" (record what the filter would skip,
     # trade anyway; the default while each filter proves itself) or "enforce" (skip the trade)
