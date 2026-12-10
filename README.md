@@ -291,6 +291,40 @@ Safety rails: `ENABLE_SHORT_DAY_TRADES` (default on), shorting real money is blo
 
 Exits (SELL on a long, BUY on a short) always close the **whole** position: open stop/bracket orders on the symbol are cancelled first, then it is liquidated at market. Only one scan runs at a time ("Scan Now" can't overlap the scheduled scan).
 
+## News, events and alerts
+
+Everything here uses built-in rules and keyless or existing data sources. There is no outside model.
+
+- **Market news monitor.** Every 5 minutes on weekdays 07:00-16:30 ET it reads market and economy headlines from Google News and CNBC RSS feeds plus Alpaca's news feed. It scores them with the built-in rules and gives a market mood from -1 to +1. A **news shock** is a burst of strongly negative economy headlines. The dashboard's **Market news** panel shows the mood, the headlines moving it, the day's economic releases and upcoming earnings.
+- **Entry filters** check every new day trade and short (exits are never filtered). Each has a mode on the Settings page:
+  - **Off**: not checked.
+  - **Log only** (the default): the trade still happens, and the journal records what the filter flagged.
+  - **Enforce**: the trade is skipped.
+
+  The filters:
+
+  | Filter | Flags |
+  |---|---|
+  | Economic releases | the open to 10:30 ET after an 8:30 CPI, jobs or GDP report; around releases during the session; from 13:30 ET on Fed decision days (dates in `data/events/econ_calendar.json`) |
+  | Earnings day | a stock that reported since the last close or reports today (Yahoo dates, cached daily) |
+  | Red-flag headlines | longs in a stock with a headline about an offering, bankruptcy, investigation, delisting, guidance cut, downgrade, FDA rejection, halt or fraud |
+  | Market news shock | longs during a news shock |
+  | SPY / breadth | longs while SPY is below its session VWAP, or under 40% of the universe is above its open |
+
+  `NEWS_BIAS_MODE` does the same for one more vote in the bull/bear bias, from the market news mood.
+- **Deciding what to enforce.** After a few weeks, run `cd backend; python ../scripts/filter_report.py`, or see the table on the Settings page. It compares the trades each filter flagged with the ones it didn't, and suggests **enforce** only when 20+ flagged trades lost money and did worse than the rest.
+- **Pre-market gap scanner.** At 09:15 and 09:28 ET, up to 5 stocks trading 3%+ away from yesterday's close on pre-market volume (stocks with news ranked first) join the day-trade candidates. Every gate and filter still applies. Turn it off with `GAP_SCANNER_ENABLED=false`.
+- **Email alerts.** Alerts are sent for:
+  - a trade opened or closed;
+  - the circuit breaker tripping;
+  - a red-flag headline on a held stock;
+  - a news shock;
+  - the event calendar running out;
+  - a day summary at 16:35 ET.
+
+  Set `ALERT_EMAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `ALERT_EMAIL_TO` in `backend/.env` (see `.env.example`; for Gmail, use an app password). Then press **Send test email** on the Settings page.
+- **Keep the calendar current.** `data/events/econ_calendar.json` covers Fed, CPI, jobs, GDP and PCE dates to the end of 2027. Add the next year from the Fed, BLS and BEA schedules. The bot warns 30 days before the list runs out.
+
 ## Nightly self-learning
 
 **Pattern learning.** Every new day trade stores a snapshot of its entry conditions (signal components, relative volume, VWAP score, VIX, market score). The nightly review breaks closed trades down by entry hour, score band, bias, side, ticker, RVOL and VIX (shown on the Day Trading page). A group needs 20+ trades to appear, and an entry hour is only blocked if it lost money in both the older 70% and the latest 30% of trades (at most 2 hours, re-checked nightly). It is switched off together with nightly learning (`LEARNING_ENABLED=false`).
