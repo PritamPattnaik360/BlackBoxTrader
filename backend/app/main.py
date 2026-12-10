@@ -7,6 +7,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import router as v1_router
 from app.api.ws.stream import router as ws_router
 
+try:   # under pm2 on Windows stdout is cp1252 and strict, so "→" in a log message raised a logging error
+    sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+except Exception:
+    pass
 # stdout, so pm2 files normal output under logs/backend.log and keeps backend-error.log for crashes
 logging.basicConfig(level=logging.INFO, stream=sys.stdout,
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s")
