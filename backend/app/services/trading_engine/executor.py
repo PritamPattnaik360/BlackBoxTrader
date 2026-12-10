@@ -371,6 +371,19 @@ async def execute_signal(
             result.update(action="skip", reason=block)
             return result
 
+    # News & event filters, last so "would skip" is only logged for trades that would really go out
+    filter_features: dict = {}
+    if is_day or is_short:
+        from app.services import filters
+        ctx = filters.EntryContext(signal.ticker, "short" if is_short else "long",
+                                   datetime.now(ZoneInfo("America/New_York")), dict(components or {}))
+        hits, ran = await asyncio.to_thread(filters.evaluate, ctx)
+        filter_features = filters.as_features(hits, ran)
+        blocker = filters.first_enforced(hits)
+        if blocker:
+            result.update(action="skip", reason=f"{blocker.name} filter: {blocker.reason}")
+            return result
+
     if _dry_run:
         logger.info(
             f"[DRY RUN] Would {side.upper()} {qty}×{signal.ticker} "
@@ -412,7 +425,7 @@ async def execute_signal(
                 signal.ticker, qty, price, stop_price,
                 stop_loss.atr_target_price(price, atr, target_mult, side),
                 bias=bias, quant_score=quant_score, side="short" if is_short else "long",
-                features=_entry_features(components, vwap_score, size_mult, style),
+                features={**_entry_features(components, vwap_score, size_mult, style), **filter_features},
             )
 
         result.update(action="submitted", order=str(order), stop_price=stop_price)
