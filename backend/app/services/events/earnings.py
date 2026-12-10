@@ -107,7 +107,7 @@ def reports(ticker: str, today: date | None = None) -> list[Report] | None:
     return [Report(datetime.fromisoformat(iso).astimezone(ET), bool(est)) for iso, est in entry["reports"]]
 
 
-def _prev_weekday(d: date) -> date:
+def prev_weekday(d: date) -> date:
     d -= timedelta(days=1)
     while d.weekday() >= 5:
         d -= timedelta(days=1)
@@ -120,7 +120,7 @@ def risk_reason(rs: list[Report], now_et: datetime) -> str | None:
     Flags: a report since the previous weekday's close (today's open is a gap on the news), a report
     during today's session, and a report after today's close (positioning ahead of the number)."""
     today = now_et.date()
-    last_close = datetime.combine(_prev_weekday(today), CLOSE, tzinfo=ET)
+    last_close = datetime.combine(prev_weekday(today), CLOSE, tzinfo=ET)
     today_open = datetime.combine(today, OPEN, tzinfo=ET)
     reasons = []
     for r in rs:

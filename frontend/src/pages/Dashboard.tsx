@@ -4,6 +4,7 @@ import { getSignals } from '../api/signals'
 import { getOrders } from '../api/orders'
 import { useTradingStore } from '../store/tradingStore'
 import MarketBiasPanel from '../components/strategy/MarketBiasPanel'
+import MarketNewsPanel from '../components/strategy/MarketNewsPanel'
 import DayTradeJournal from '../components/strategy/DayTradeJournal'
 import { TrendingUp, DollarSign, Activity, Info } from 'lucide-react'
 import dayjs from 'dayjs'
@@ -64,6 +65,8 @@ export default function Dashboard() {
       )}
 
       <MarketBiasPanel />
+
+      <MarketNewsPanel />
 
       <DayTradeJournal />
 
