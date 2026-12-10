@@ -109,6 +109,9 @@ FIELDS.update({
     "news_shock_filter_mode": _filter_mode_field("Market news shock",
         "New day-trade longs while the market news monitor sees a burst of bad economy news (3+ strongly "
         "negative headlines in 30 minutes, or a very negative 30-minute mood)."),
+    "spy_breadth_filter_mode": _filter_mode_field("SPY below VWAP / weak breadth",
+        "New day-trade longs while SPY trades below its session VWAP, or while under 40% of the S&P 500 + "
+        "growth universe trades above its open (Alpaca IEX snapshots, refreshed every 5 minutes)."),
     "news_bias_mode": dict(group="filters", label="Market news in the bull/bear mood", type="choice",
         options=FILTER_MODE_OPTIONS,
         help="The market news mood (+/-0.3 or beyond) as one more vote in the bull / neutral / bear market bias. "
