@@ -107,6 +107,15 @@ class Settings(BaseSettings):
     spy_breadth_filter_mode: str = "log"  # SPY below its VWAP or most stocks below their open
     news_bias_mode: str = "log"           # market news tone as a vote in the bull/neutral/bear bias
 
+    # Email alerts (app/services/alerts): trades, circuit breaker, red-flag news on held stocks, news shock,
+    # daily summary at 16:35 ET. Gmail: SMTP_HOST=smtp.gmail.com, SMTP_PORT=587 and an app password.
+    alert_email_enabled: bool = False
+    smtp_host: str = ""
+    smtp_port: int = 587                  # 587 = STARTTLS, 465 = SSL
+    smtp_user: str = ""
+    smtp_password: str = ""
+    alert_email_to: str = ""             # comma-separated addresses
+
     # Autonomous trading — set AUTO_START_AUTONOMOUS=true in .env to enable on boot
     auto_start_autonomous: bool = False
 

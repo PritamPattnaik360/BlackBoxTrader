@@ -155,11 +155,23 @@ def poll(now: float | None = None) -> dict:
         state = dict(_state)
     if state["shock"] and not was_shock:
         logger.warning(f"[NEWS] market news shock: {state['shock_reason']}")
+        _alert_shock(state)
     elif was_shock and not state["shock"]:
         logger.info("[NEWS] market news shock over")
     logger.info(f"[NEWS] market mood {state['score']:+.2f} from {state['headline_count']} headlines "
                 f"({new} new, {state['macro_count']} economy)")
     return state
+
+
+def _alert_shock(s: dict) -> None:
+    try:
+        from app.services.alerts import notifier
+        lines = [f"{s['shock_reason']}.",
+                 f"Market mood {s['score']:+.2f}; last 30 min {s['recent_mood']:+.2f}.", "", "Top headlines:"]
+        lines += [f"  {r['score']:+.2f}  {r['title']}" for r in s.get("top", [])[:8]]
+        notifier.notify("Market news shock", "\n".join(lines) + "\n", key="news_shock")
+    except Exception as e:
+        logger.debug(f"[ALERT] shock alert not sent: {e}")
 
 
 def state() -> dict:

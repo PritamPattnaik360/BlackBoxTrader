@@ -113,6 +113,11 @@ def log_coverage_warning(today: date | None = None) -> str | None:
     if msg and _warned_on != today:
         _warned_on = today
         logger.warning(f"[EVENTS] {msg}")
+        try:
+            from app.services.alerts import notifier
+            notifier.notify("Economic calendar needs updating", msg + "\n", key="econ_calendar")
+        except Exception as e:
+            logger.debug(f"[ALERT] calendar alert not sent: {e}")
     return msg
 
 

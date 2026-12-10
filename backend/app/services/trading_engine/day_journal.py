@@ -43,6 +43,23 @@ async def open_trade(ticker: str, qty: float, entry_price: float, stop_price: fl
                     f"stop={stop_price} target={target_price}")
     except Exception as e:
         logger.warning(f"Could not journal day trade for {ticker}: {e}")
+    flagged = (features or {}).get("filters") or {}
+    body = [f"{side.capitalize()} {ticker} x{qty:g} @ {entry_price:.2f}",
+            f"Stop {stop_price}  target {target_price}",
+            f"Market bias {bias}, quant score {quant_score}"]
+    if flagged:
+        body += ["", "Entry filters flagged it (log mode, traded anyway):"]
+        body += [f"  {k}: {v}" for k, v in flagged.items()]
+    _alert(f"Opened {side} {ticker} x{qty:g} @ {entry_price:.2f}", "\n".join(body) + "\n",
+           key=f"open:{side}:{ticker}")
+
+
+def _alert(subject: str, body: str, key: str) -> None:
+    try:
+        from app.services.alerts import notifier
+        notifier.notify(subject, body, key=key)
+    except Exception as e:
+        logger.debug(f"[ALERT] not sent: {e}")
 
 
 def _aware(dt: datetime) -> datetime:
@@ -82,6 +99,11 @@ def _close(row: DayTrade, price: float, reason: str, when: datetime | None = Non
     row.status = "closed"
     logger.info(f"[DAYTRADE] Logged CLOSE {row.ticker} @ {price:.2f} pnl={row.pnl:+.2f} "
                 f"({row.pnl_pct:+.2%}) held {row.held_minutes}m — {reason}")
+    _alert(f"Closed {row.ticker} {'+' if row.pnl >= 0 else '-'}${abs(row.pnl):,.2f} ({reason})",
+           "\n".join([f"{(getattr(row, 'side', None) or 'long').capitalize()} {row.ticker} x{row.qty:g}",
+                      f"Entry {row.entry_price:.2f} -> exit {price:.2f}  ({row.pnl_pct:+.2%})",
+                      f"P&L {row.pnl:+,.2f}, held {row.held_minutes} min, reason: {reason}"]) + "\n",
+           key=f"close:{row.id}:{row.ticker}")
 
 
 async def reconcile() -> None:
