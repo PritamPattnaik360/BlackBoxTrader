@@ -1,7 +1,7 @@
 """
 Tradable universe: the S&P 500 plus a curated list of growth stocks.
 
-Scanning ~550 names with FinBERT + the full quant stack every few minutes is
+Scanning ~550 names with news scoring + the full quant stack every few minutes is
 far too slow, so the scanner works in two stages:
 
   1. screen() — ONE batched daily-bar download for the whole universe, ranked

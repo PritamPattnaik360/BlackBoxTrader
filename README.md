@@ -12,7 +12,7 @@ BlackBoxTrader is a self-hosted, full-stack algorithmic trading platform. It sca
 ┌─────────────┐      ┌──────────────────────────────────────────────┐      ┌────────────┐
 │  Market data│      │                  Backend (FastAPI)            │      │  Frontend  │
 │  - Alpaca   │─────▶│  quant_engine  → technical/momentum/mean-rev  │◀────▶│  (React +  │
-│  - yfinance │      │  nlp_engine    → news + Reddit + FinBERT       │      │  Vite)     │
+│  - yfinance │      │  nlp_engine    → news + rule-based sentiment   │      │  Vite)     │
 │  - News/    │      │  signal_combiner → weighted composite signal  │      │            │
 │    Reddit   │      │  risk_manager  → position sizing, stop-loss,  │      │  Dashboard │
 └─────────────┘      │                  drawdown/loss halts          │      │  Signals   │
@@ -26,7 +26,7 @@ BlackBoxTrader is a self-hosted, full-stack algorithmic trading platform. It sca
 
 ## Features
 
-- **Sentiment analysis** — local CPU inference on financial news headlines via FinBERT (no API calls, no data leaves your machine)
+- **Sentiment analysis** — built-in rules score news headlines (word lists, negation, hedges, event tags); no model download, nothing leaves your machine
 - **Quantitative signal & backtesting engine** — pandas/numpy-based strategy simulation
 - **Risk management** — configurable per-trade risk %, max position size, drawdown/daily-loss halts
 - **Broker integration** — Alpaca Markets for both paper and live trading (same API, one config flag apart)
@@ -45,7 +45,7 @@ The autopilot bot scans the watchlist every 5 minutes during market hours, gener
 
 | Layer     | Stack |
 |-----------|-------|
-| Backend   | Python 3.13, FastAPI, SQLAlchemy (async) + Alembic, APScheduler, `alpaca-py`, `yfinance`, `transformers`/`torch` (FinBERT), `vectorbt`, `pandas`/`numpy`/`scipy`, `PyPortfolioOpt` |
+| Backend   | Python 3.13, FastAPI, SQLAlchemy (async) + Alembic, APScheduler, `alpaca-py`, `yfinance`, `vectorbt`, `pandas`/`numpy`/`scipy`, `PyPortfolioOpt` |
 | Frontend  | React 18 + TypeScript, Vite, Tailwind CSS, TanStack Query, Zustand, `lightweight-charts`, `recharts` |
 | Database  | SQLite (default, zero-config) or PostgreSQL (`asyncpg`) |
 | Cache     | In-memory (default) or Redis, for real-time price streaming |
@@ -98,9 +98,6 @@ pip install -e ".[dev]"
 
 # Apply database migrations
 alembic upgrade head
-
-# (Optional) download FinBERT model weights for sentiment analysis
-python ../scripts/download_finbert.py
 ```
 
 ### 4. Frontend setup
@@ -115,15 +112,9 @@ cd frontend
 npm install
 ```
 
-### 5. (Optional) FinBERT sentiment model
+### 5. News sentiment
 
-News/Reddit sentiment scoring needs the FinBERT weights downloaded once (~440MB):
-
-```bash
-python scripts/download_finbert.py
-```
-
-If you skip this, the app still runs — sentiment scoring is simply degraded/unavailable until the model is downloaded.
+Headlines come from Alpaca News (your Alpaca keys), topped up from NewsAPI/GNews (if keys are set) and free RSS feeds. They are scored by built-in rules in `backend/app/services/nlp_engine/sentiment.py` (financial word lists, negation, hedges) and tagged by `headline_tags.py` (red flags such as offerings or investigations, earnings beats/misses, macro topics). No model download is needed. `python scripts/compare_sentiment.py` (run from `backend/`) compares the rules with older stored labels.
 
 ### 6. (Optional) AI advisor (local LLM)
 
@@ -237,7 +228,7 @@ BlackBoxTrader/
 │   │   │   ├── advisor/      # trade recommendations
 │   │   │   ├── backtester/   # strategy backtesting engine
 │   │   │   ├── market_data/  # price/data feeds
-│   │   │   ├── nlp_engine/   # FinBERT sentiment pipeline
+│   │   │   ├── nlp_engine/   # news fetching, rule-based sentiment, headline tags
 │   │   │   ├── quant_engine/ # signal generation
 │   │   │   ├── risk_manager/ # position sizing & halts
 │   │   │   └── trading_engine/# broker integration & order execution
@@ -249,7 +240,7 @@ BlackBoxTrader/
 │       ├── components/       # feature-organized React components
 │       ├── hooks/, store/, types/
 │       └── pages/
-├── scripts/                   # dev/setup scripts (run_dev.py, download_finbert.py, ...)
+├── scripts/                   # dev/setup scripts (run_dev.py, compare_sentiment.py, ...)
 └── ecosystem.config.js        # optional PM2 config for running as background services
 ```
 ```
@@ -272,7 +263,7 @@ pytest
 ## Troubleshooting
 
 - **"Migration failed" on startup** — usually harmless if tables already exist; check `backend/blackbox.db` was created and re-run `python scripts/bootstrap.py` if unsure.
-- **No sentiment scores** — run `python scripts/download_finbert.py` and confirm `NEWSAPI_KEY`/`GNEWS_API_KEY` are set.
+- **No sentiment scores** — check the Alpaca keys in `backend/.env` (they also fetch news); NewsAPI/GNews keys are optional extras.
 - **Advisor chat says Ollama isn't running** — install/start Ollama and `ollama pull llama3.2:3b`.
 - **No live price updates** — live prices come from Alpaca's free IEX feed as 1-minute bars for the watchlist tickers, so they only move during market hours (and only when a trade prints). Redis is optional; without it the backend serves the latest bar from its in-memory cache. Check the backend log for `Alpaca stream started`.
 

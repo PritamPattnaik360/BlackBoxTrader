@@ -33,7 +33,7 @@ export default function Signals() {
         </div>
         <ExplainBox>
           The bot scans your watchlist plus the top S&amp;P 500 / growth-stock picks every <strong className="text-gray-300">5 minutes</strong>.
-          Each signal is a <strong className="text-gray-300">composite score from −1 to +1</strong> blending intraday patterns (VWAP, opening-range breakout, 5-min momentum), FinBERT news sentiment, 12-month momentum, mean-reversion, technicals and trend lines. The mix of weights depends on the <strong className="text-gray-300">market bias</strong> (bull / neutral / bear) shown on each signal.
+          Each signal is a <strong className="text-gray-300">composite score from −1 to +1</strong> blending intraday patterns (VWAP, opening-range breakout, 5-min momentum), news headline sentiment (built-in rules), 12-month momentum, mean-reversion, technicals and trend lines. The mix of weights depends on the <strong className="text-gray-300">market bias</strong> (bull / neutral / bear) shown on each signal.
           The BUY / SELL thresholds are <strong className="text-gray-300">adaptive</strong> — they start at ±0.30, are shifted by the market bias and re-tuned from results — so each signal lists the thresholds it was judged against.
           A BUY with a live intraday setup during market hours is a <strong className="text-gray-300">DAY</strong> trade (closed the same day). Click "Scan Now" to run a scan outside the schedule.
         </ExplainBox>
