@@ -425,7 +425,8 @@ async def execute_signal(
                 signal.ticker, qty, price, stop_price,
                 stop_loss.atr_target_price(price, atr, target_mult, side),
                 bias=bias, quant_score=quant_score, side="short" if is_short else "long",
-                features={**_entry_features(components, vwap_score, size_mult, style), **filter_features},
+                features={**_entry_features(components, vwap_score, size_mult, style), **filter_features,
+                          "news_tags": list(getattr(signal, "news_tags", None) or [])},
             )
 
         result.update(action="submitted", order=str(order), stop_price=stop_price)
