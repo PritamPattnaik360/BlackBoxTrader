@@ -7,17 +7,82 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
+ALPACA_CACHE_SECONDS = 120   # the scan, the red-flag filter and the market monitor all ask for the same ticker
+ALPACA_LOOKBACK_HOURS = 24
+_alpaca_client = None
+_alpaca_cache: dict[str, tuple[float, list[dict]]] = {}
+
+
+def _news_client():
+    global _alpaca_client
+    if _alpaca_client is None:
+        from alpaca.data.historical.news import NewsClient
+        _alpaca_client = NewsClient(settings.alpaca_api_key, settings.alpaca_secret_key)
+    return _alpaca_client
+
+
+def alpaca_news(symbols: str | None, hours: float = ALPACA_LOOKBACK_HOURS, limit: int = 30) -> list[dict]:
+    """
+    Blocking. Alpaca news from the last `hours` hours: one ticker, a comma-separated list, or
+    None for the general market feed. Newest first; [] on any error. Cached for 2 minutes.
+    """
+    if not settings.alpaca_api_key:
+        return []
+    import time
+    key = f"{symbols}|{hours}|{limit}"
+    hit = _alpaca_cache.get(key)
+    if hit and time.time() - hit[0] < ALPACA_CACHE_SECONDS:
+        return hit[1]
+    try:
+        from alpaca.data.requests import NewsRequest
+        req = NewsRequest(symbols=symbols, start=datetime.now(timezone.utc) - timedelta(hours=hours), limit=limit)
+        items = _news_client().get_news(req).data.get("news", [])
+    except Exception as e:
+        logger.debug(f"Alpaca news error for {symbols}: {e}")
+        return []
+    out = [{
+        "title": n.headline.strip(),
+        "summary": (n.summary or "").strip(),
+        "source": f"alpaca:{n.source}" if n.source else "alpaca",
+        "published_at": n.created_at.timestamp(),
+        "symbols": list(n.symbols or []),
+        "ticker": symbols if symbols and "," not in symbols else None,
+        "url": n.url,
+    } for n in items if n.headline]
+    _alpaca_cache[key] = (time.time(), out)
+    return out
+
+
+async def _fetch_alpaca(ticker: str) -> list[dict]:
+    return await asyncio.to_thread(alpaca_news, ticker)
+
+
 async def fetch_news(ticker: str) -> list[dict]:
-    """Try NewsAPI → GNews → yfinance built-in news (free, no key needed)."""
-    articles = []
-    articles += await _fetch_newsapi(ticker)
-    if not articles:
-        articles += await _fetch_gnews(ticker)
-    if not articles:
-        articles += await _fetch_yfinance_news(ticker)
-    if not articles:
-        articles += await _fetch_rss(ticker)
+    """Alpaca News first (uses the trading keys). It often has only a few items a day for a stock, so
+    below MIN_ITEMS it is topped up from NewsAPI → GNews → yfinance → RSS, without repeating titles."""
+    articles = await _fetch_alpaca(ticker)
+    if len(articles) >= MIN_ITEMS:
+        return articles
+    extra: list[dict] = []
+    for fetch in (_fetch_newsapi, _fetch_gnews, _fetch_yfinance_news, _fetch_rss):
+        extra = await fetch(ticker)
+        if extra:
+            break
+    seen = {_norm_title(a["title"]) for a in articles}
+    for a in extra:
+        if _norm_title(a.get("title", "")) not in seen:
+            seen.add(_norm_title(a["title"]))
+            articles.append(a)
     return articles
+
+
+MIN_ITEMS = 5
+
+
+def _norm_title(title: str) -> str:
+    import re
+    # RSS titles often end in " - Publisher"; compare on the words only
+    return re.sub(r"[^a-z0-9 ]", "", re.sub(r"\s+-\s+[^-]+$", "", title.lower())).strip()
 
 
 _RSS_URLS = (
