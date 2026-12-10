@@ -98,6 +98,15 @@ class Settings(BaseSettings):
     enable_short_day_trades: bool = True
     allow_short_live: bool = False
 
+    # News & event entry filters (app/services/filters): "off", "log" (record what the filter would skip,
+    # trade anyway; the default while each filter proves itself) or "enforce" (skip the trade)
+    event_filter_mode: str = "log"        # around Fed decisions and CPI / jobs / GDP / PCE releases
+    earnings_filter_mode: str = "log"     # stock reports earnings today or reported last night
+    red_flag_filter_mode: str = "log"     # stock has a red-flag headline (offering, probe, downgrade, ...)
+    news_shock_filter_mode: str = "log"   # burst of strongly negative market-wide news
+    spy_breadth_filter_mode: str = "log"  # SPY below its VWAP or most stocks below their open
+    news_bias_mode: str = "log"           # market news tone as a vote in the bull/neutral/bear bias
+
     # Autonomous trading — set AUTO_START_AUTONOMOUS=true in .env to enable on boot
     auto_start_autonomous: bool = False
 
