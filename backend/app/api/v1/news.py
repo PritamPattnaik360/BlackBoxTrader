@@ -101,6 +101,14 @@ async def market_news(refresh: bool = False):
     }
 
 
+@router.get("/filter-report")
+async def filter_report():
+    """Per filter: closed day trades it flagged vs not (count, win rate, P&L) and a suggested mode."""
+    from app.services.filters.report import MIN_FLAGGED, load_report
+    return {"filters": await load_report(), "min_flagged": MIN_FLAGGED,
+            "modes": {k: getattr(settings, k, "off") for k in FILTER_SETTINGS}}
+
+
 @router.get("/{ticker}")
 async def ticker_news(ticker: str):
     """One stock's recent Alpaca headlines with scores and tags, its earnings dates and red-flag verdict."""
