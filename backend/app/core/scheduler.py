@@ -13,6 +13,11 @@ async def _refresh_bias():
     await asyncio.to_thread(market_bias.refresh_bias, True)
 
 
+async def _market_news():
+    from app.services.news import market_monitor
+    await asyncio.to_thread(market_monitor.poll_if_in_hours)
+
+
 def start():
     from app.tasks.signal_scan import run_signal_scan
     from app.tasks.portfolio_sync import run_portfolio_sync
@@ -46,6 +51,9 @@ def start():
     # Bull/bear bias (SPY trend + VIX) — also computed once at startup
     scheduler.add_job(_refresh_bias, "interval", minutes=30, id="market_bias",
                       replace_existing=True, next_run_time=datetime.now(timezone.utc))
+    # Market news mood + shock flag (keyless RSS + Alpaca), weekdays 07:00-16:30 ET; checks the hours itself
+    scheduler.add_job(_market_news, "interval", minutes=5, id="market_news", replace_existing=True,
+                      max_instances=1, coalesce=True, next_run_time=datetime.now(timezone.utc))
     scheduler.start()
     logger.info("Scheduler started")
 

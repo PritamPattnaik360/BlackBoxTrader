@@ -106,6 +106,9 @@ FIELDS.update({
     "red_flag_filter_mode": _filter_mode_field("Red-flag headlines",
         "New day-trade longs in a stock with a red-flag headline since 08:00 ET the previous weekday: share "
         "offering, bankruptcy, investigation, delisting, guidance cut, downgrade, FDA rejection, halt or fraud."),
+    "news_shock_filter_mode": _filter_mode_field("Market news shock",
+        "New day-trade longs while the market news monitor sees a burst of bad economy news (3+ strongly "
+        "negative headlines in 30 minutes, or a very negative 30-minute mood)."),
 })
 
 # Snapshot of the .env / built-in values, taken before any override is applied
