@@ -37,6 +37,9 @@ FIELDS: dict[str, dict] = {
         help="When the market bias is bear, strong breakdowns are shorted (stop above, target below) and covered the same day."),
     "allow_short_live": dict(group="entries", label="Allow shorts in LIVE mode", type="bool", danger=True, requires_confirm=True,
         help="Safety lock. Shorting with real money is blocked unless this is on. A short's loss is limited only by its stop order."),
+    "gap_scanner_enabled": dict(group="entries", label="Pre-market gap scanner", type="bool",
+        help="At 09:15 and 09:28 ET, up to 5 stocks trading 3%+ away from yesterday's close on pre-market volume "
+             "(news first) join the day-trade candidates. Every entry gate and filter still applies."),
     "force_learning_trade": dict(group="entries", label="Force a small learning trade", type="bool",
         help="If a scan places nothing, place one small trade anyway to generate learning data. Not recommended."),
     # ── Exits (learned, still adjustable) ─────────────────────────────────────

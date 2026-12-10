@@ -13,6 +13,7 @@ import logging
 from datetime import datetime, time as dtime
 from zoneinfo import ZoneInfo
 
+from app.config import settings
 from app.db.session import AsyncSessionLocal
 from app.services.nlp_engine.aggregator import generate_signal
 from app.services.quant_engine.signal_combiner import analyze as quant_analyze
@@ -35,6 +36,23 @@ def _is_market_hours() -> bool:
     return dtime(9, 30) <= t <= dtime(16, 0)
 
 
+GAP_LATE_SCAN_UNTIL = dtime(10, 30)   # a backend started after 09:28 still scans gaps until then
+
+
+def _gappers_today() -> list[str]:
+    """Blocking. Today's pre-market gappers (scanned at 09:15 / 09:28 ET, or now if that was missed)."""
+    from app.services.universe import gap_scanner
+    now = datetime.now(ET)
+    rows = gap_scanner.todays_gappers(now.date())
+    if not rows and gap_scanner._state["date"] != now.date() and now.time() < GAP_LATE_SCAN_UNTIL:
+        rows = gap_scanner.scan(now)
+    return [r["ticker"] for r in rows]
+
+
+def _with_gappers(day: list[str], gappers: list[str]) -> list[str]:
+    return gappers + [t for t in day if t not in gappers]
+
+
 async def _build_scan_list(market_open: bool) -> tuple[list[str], dict]:
     """Watchlist + top screened swing candidates (+ day-trade candidates during the session)."""
     from app.services.strategy import market_bias
@@ -51,6 +69,9 @@ async def _build_scan_list(market_open: bool) -> tuple[list[str], dict]:
         picks = {"swing": screened["swing"], "day": screened["day"] if market_open else []}
     except Exception as e:
         logger.warning(f"Universe screen failed — scanning watchlist only: {e}")
+
+    if market_open and settings.gap_scanner_enabled:
+        picks["day"] = _with_gappers(picks["day"], await asyncio.to_thread(_gappers_today))
 
     for t in picks["swing"] + picks["day"]:
         if t not in tickers:
