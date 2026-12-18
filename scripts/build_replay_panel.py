@@ -110,9 +110,12 @@ def process_ticker(ticker: str, metrics: pd.DataFrame, cand_bias: dict, plan_bia
     met = metrics.set_index("day")
     xs_rows, scan_rows = [], []
     boundaries = np.flatnonzero(np.r_[True, days[1:] != days[:-1], True])
+    past_vols: list[np.ndarray] = []      # earlier sessions' 5-minute volumes, for time-of-day RVOL
 
     for b0, b1 in zip(boundaries[:-1], boundaries[1:]):
         d = days[b0]
+        prior_vols = past_vols[-intraday.RVOL_SESSIONS_DEFAULT:]
+        past_vols.append(v[b0:b1])
         if d not in met.index or d not in plan_bias:
             continue
         minute = mins[b0:b1]
@@ -152,7 +155,8 @@ def process_ticker(ticker: str, metrics: pd.DataFrame, cand_bias: dict, plan_bia
                 k = int(np.searchsorted(minute, t))       # bars before t have finished; the bar at t is the entry
                 if k >= flat or k < 3:
                     continue
-                res = intraday.compute_all(session.iloc[:k], avg_vol, bias)
+                rvol = intraday.rvol_by_time_of_day(v[b0:b0 + k], prior_vols)
+                res = intraday.compute_all(session.iloc[:k], avg_vol, bias, rvol=rvol)
                 scan_rows.append(dict(ticker=ticker, day=d, minute=t, entry_bar=k, flat_bar=flat, bias=bias, atr=atr, pick=cand_bias[d],
                                       intraday=res["combined"], vwap=res["vwap"], orb=res["orb"], imom=res["intraday_momentum"],
                                       fade=res["fade"], rvol=res["rvol"], momentum=mom, mean_reversion=mr, technical=tech, trendlines=tl))
