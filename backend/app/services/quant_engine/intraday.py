@@ -8,9 +8,12 @@ Three patterns:
 
 Relative volume (RVOL) acts as a confidence amplifier: when the stock is
 trading at >1.5× its typical volume it's "in play" and scores are boosted.
+RVOL compares today's volume with the same stretch of the day on recent sessions
+(rvol_by_time_of_day), from one consistent feed (market_data/volume_profile.py).
 """
 import math
 import logging
+import numpy as np
 import pandas as pd
 
 logger = logging.getLogger(__name__)
@@ -20,13 +23,31 @@ MOM_BARS = 5          # 5 × 5 min = last 25 minutes of momentum
 RVOL_THRESHOLD = 1.5  # amplify signals when volume is this high
 
 
-def compute_all(df: pd.DataFrame, avg_daily_vol: float = 0.0, bias: str = "neutral") -> dict:
+RVOL_MIN_SESSIONS = 5
+RVOL_SESSIONS_DEFAULT = 20   # sessions in the baseline (live: market_data/volume_profile.py)
+
+
+def rvol_by_time_of_day(today_vols, past_sessions) -> float:
+    """Today's volume over its first k bars, divided by the median volume of the first k bars of past
+    sessions (each a sequence of 5-minute bar volumes from the open). Comparing the same stretch of the
+    day removes the heavy-open / heavy-close shape. 1.0 (no boost) without enough history."""
+    k = len(today_vols)
+    sums = [float(np.sum(s[:k])) for s in past_sessions if len(s) >= k]
+    if k == 0 or len(sums) < RVOL_MIN_SESSIONS:
+        return 1.0
+    base = float(np.median(sums))
+    return float(np.sum(today_vols)) / base if base > 0 else 1.0
+
+
+def compute_all(df: pd.DataFrame, avg_daily_vol: float = 0.0, bias: str = "neutral",
+                rvol: float | None = None) -> dict:
     """
     Args:
         df: 5-minute OHLCV bars for the current session
             (columns: open, high, low, close, volume).
-        avg_daily_vol: 3-month average daily volume from daily data
-                       (used for RVOL; pass 0 to skip amplification).
+        avg_daily_vol: average daily volume, for the old even-spread RVOL estimate; only used when
+                       `rvol` is not given (pass 0 to skip amplification).
+        rvol: relative volume from rvol_by_time_of_day (preferred).
         bias: market bias ("bull" | "neutral" | "bear") — picks the playbook:
               bull    → trend/breakout following (ORB gets the biggest weight)
               neutral → original VWAP/ORB/momentum mix
@@ -41,7 +62,7 @@ def compute_all(df: pd.DataFrame, avg_daily_vol: float = 0.0, bias: str = "neutr
     orb_score  = _orb_signal(df)
     mom_score  = _intraday_momentum(df)
     fade_score = _fade_signal(df)
-    rvol       = _relative_volume(df, avg_daily_vol)
+    rvol       = rvol if rvol is not None else _relative_volume(df, avg_daily_vol)
 
     if bias == "bull":
         combined = 0.30 * vwap_score + 0.40 * orb_score + 0.30 * mom_score

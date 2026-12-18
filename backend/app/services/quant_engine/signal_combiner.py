@@ -113,8 +113,12 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
     intraday_result = {"combined": 0.0, "vwap": 0.0, "orb": 0.0, "intraday_momentum": 0.0, "fade": 0.0, "rvol": 1.0}
     if market_open:
         try:
-            df_5m = await asyncio.to_thread(get_intraday_5m, ticker)
-            intraday_result = intraday_compute(df_5m, avg_daily_vol, bias)
+            from app.services.market_data import volume_profile
+            df_5m, live_rvol = await asyncio.gather(asyncio.to_thread(get_intraday_5m, ticker),
+                                                    asyncio.to_thread(volume_profile.rvol, ticker))
+            # Yahoo's 5-minute volumes are unreliable; without the Alpaca RVOL there is no volume boost
+            intraday_result = intraday_compute(df_5m, avg_daily_vol, bias,
+                                               rvol=live_rvol if live_rvol is not None else 1.0)
         except Exception as e:
             logger.warning(f"Intraday data fetch failed for {ticker}: {e}")
     intraday_score  = intraday_result["combined"]
