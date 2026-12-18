@@ -2,7 +2,10 @@
 Bollinger Band z-score with Ornstein-Uhlenbeck half-life filter.
 
 The OU half-life test rejects stocks that don't revert fast enough to be
-tradeable — if reversion takes > 20 days, the signal is zeroed out.
+tradeable — if reversion takes > 20 days, the signal is zeroed out. It is run on
+what the signal trades, the gap between the price and its 20-day mean over the last
+SPREAD_DAYS days. (Run on two years of raw prices, which wander like a random walk,
+the half-life came out around 70 days and zeroed the score for ~96% of stocks.)
 
 Score convention: negative z-score (price below mean) → positive score (buy).
 """
@@ -16,6 +19,7 @@ logger = logging.getLogger(__name__)
 BB_WINDOW     = 20     # Bollinger Band lookback
 MIN_REQUIRED  = 30
 MAX_HALF_LIFE = 20.0   # days; longer → too slow to trade
+SPREAD_DAYS   = 120    # recent window for the half-life test
 
 
 def compute(prices: pd.Series) -> float:
@@ -31,7 +35,8 @@ def compute(prices: pd.Series) -> float:
             return 0.0
 
         # ── OU half-life test ──────────────────────────────────────────────
-        half_life = _ou_half_life(closes)
+        spread = (closes - closes.rolling(BB_WINDOW).mean()).dropna().iloc[-SPREAD_DAYS:]
+        half_life = _ou_half_life(spread)
         if half_life is None or half_life > MAX_HALF_LIFE:
             return 0.0   # series doesn't mean-revert fast enough
 
