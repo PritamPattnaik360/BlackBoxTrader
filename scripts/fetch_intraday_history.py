@@ -5,7 +5,7 @@ Output (gitignored): data/cache/replay/daily/<TICKER>.parquet and data/cache/rep
 Safe to stop and re-run: finished tickers are skipped. Throttled so the bot keeps its share
 of the account's API limit.
 
-    cd backend; python ../scripts/fetch_intraday_history.py
+    cd backend; python ../scripts/fetch_intraday_history.py [--extend]
 """
 import argparse
 import json
@@ -124,6 +124,8 @@ def main() -> None:
     ap.add_argument("--m5-start", default="2022-01-03")
     ap.add_argument("--per-minute", type=int, default=180)   # the account's limit is 200, shared with the bot
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--extend", action="store_true",
+                    help="also top up finished files with the bars since they were downloaded")
     args = ap.parse_args()
 
     # Alpaca's plan refuses the newest 15 minutes of SIP data
@@ -136,12 +138,24 @@ def main() -> None:
 
     def fetch_one(kind: str, timeframe: str, start: str, sym: str) -> None:
         path = OUT / kind / f"{sym}.parquet"
+        old = None
         if path.exists():
-            return
+            if not args.extend:
+                return
+            old = pd.read_parquet(path)
+            if old.empty or old.index.max() >= pd.Timestamp(end) - pd.Timedelta(days=1):
+                return
         try:
-            df = fetch_bars(sym, timeframe, f"{start}T00:00:00Z", end, throttle)
+            since = (old.index.max() + pd.Timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ") \
+                if old is not None else f"{start}T00:00:00Z"
+            df = fetch_bars(sym, timeframe, since, end, throttle)
             if kind == "m5" and not df.empty:
                 df = regular_session(df)
+            if old is not None:
+                if df.empty:
+                    return
+                df = pd.concat([old, df])
+                df = df[~df.index.duplicated(keep="last")].sort_index()
             if df.empty:
                 print(f"{kind} {sym}: no data", flush=True)
                 return
