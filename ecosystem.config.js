@@ -36,5 +36,17 @@ module.exports = {
       error_file: '../logs/frontend-error.log',
       log_date_format: 'YYYY-MM-DD HH:mm:ss',
     },
+    {
+      // Shadow strategies: records what each would hold, no orders sent. Runs at 17:00 ET on weekdays.
+      name: 'blackbox-shadow',
+      cwd: './backend',
+      script: 'pm2_shadow.js',
+      watch: false,
+      autorestart: false,
+      cron_restart: '0 17 * * 1-5',
+      out_file: '../logs/shadow.log',
+      error_file: '../logs/shadow.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+    },
   ],
 }
