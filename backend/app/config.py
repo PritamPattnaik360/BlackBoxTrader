@@ -117,6 +117,21 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     alert_email_to: str = ""             # comma-separated addresses
 
+    # Risk-managed three-sleeve blend (research notebook notebooks/risk_managed_blend.ipynb; app/services/blend).
+    # Off by default. It holds 100+ long/short stock positions overnight, so it trades its own Alpaca
+    # paper account (BLEND_ALPACA_API_KEY / BLEND_ALPACA_SECRET_KEY), out of reach of the main bot's
+    # end-of-day flatten, hard stops and breaker. BLEND_USE_MAIN_ACCOUNT=true makes it take over the main
+    # account instead (all of its positions); the autopilot must then be off.
+    blend_enabled: bool = False
+    blend_alpaca_api_key: str = ""
+    blend_alpaca_secret_key: str = ""
+    blend_paper: bool = True
+    blend_use_main_account: bool = False
+    blend_dry_run: bool = False          # log the orders it would send instead of sending them
+    blend_live_feed: str = "iex"         # today's minute bars: "iex" (free data plan) or "sip" (paid plan)
+    blend_spy_proxy: str = "VOO"         # S&P 500 fund the vol-managed sleeve holds (never nets with SPY day trades)
+    blend_stop_drawdown: float = 0.054   # close everything and halt below this fall from the equity high
+
     # Autonomous trading — set AUTO_START_AUTONOMOUS=true in .env to enable on boot
     auto_start_autonomous: bool = False
 
