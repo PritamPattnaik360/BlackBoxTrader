@@ -198,7 +198,7 @@ class Signals:
         if name == "shock_drift":
             i = self.pos[d]
             window = self.sessions[max(0, i - HOLD_DRIFT + 1): i + 1]       # events still inside their hold
-            ev = self.shock_size.loc[window].stack()
+            ev = self.shock_size.loc[window].stack().dropna()      # pandas 3 keeps NaN in stack()
             if ev.empty:
                 return {}
             # newest events first, then the biggest; a stock counts once
