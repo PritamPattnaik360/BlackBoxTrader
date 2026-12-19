@@ -54,3 +54,13 @@ data/risk_state.json
 # Trading settings saved from the Settings page
 data/runtime_settings.json
 data/trading_profiles.json
+# Risk-managed blend runtime state and order journal
+data/blend_state.json
+data/blend_orders.jsonl
+
+# Local test virtualenv
+.venv-test/
+
+# Shadow-test backtest output (regenerate with: python ../scripts/shadow.py backtest)
+data/shadow/backtest*.json
+data/shadow/*.parquet

@@ -20,6 +20,11 @@ async def _market_news():
         await asyncio.to_thread(watch.check_held_news)
 
 
+async def _blend_tick():
+    from app.services.blend import live
+    await asyncio.to_thread(live.tick)
+
+
 async def _gap_scan():
     from app.services.universe import gap_scanner
     if settings.gap_scanner_enabled:
@@ -70,6 +75,11 @@ def start():
     from app.services.alerts.watch import send_daily_summary
     scheduler.add_job(send_daily_summary, "cron", day_of_week="mon-fri", hour=16, minute=35,
                       timezone="America/New_York", id="daily_summary_email", replace_existing=True)
+    # Risk-managed blend (notebooks/risk_managed_blend.ipynb): its own clock inside, keyed to each session's open/close
+    if settings.blend_enabled:
+        scheduler.add_job(_blend_tick, "interval", seconds=20, id="blend_tick", replace_existing=True,
+                          max_instances=1, coalesce=True, next_run_time=datetime.now(timezone.utc))
+        logger.info("Risk-managed blend enabled")
     scheduler.start()
     logger.info("Scheduler started")
 

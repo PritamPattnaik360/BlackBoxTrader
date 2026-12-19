@@ -222,41 +222,43 @@ BlackBoxTrader/
 │   │   ├── core/             # config, security, shared utilities
 │   │   ├── db/               # SQLAlchemy models & Alembic migrations
 │   │   ├── models/           # ORM models
-│   │   ├── schemas/          # Pydantic schemas
 │   │   ├── services/
-│   │   │   ├── adaptive/     # self-tuning strategy logic
+│   │   │   ├── adaptive/     # self-tuning strategy logic + nightly learner
 │   │   │   ├── advisor/      # trade recommendations
 │   │   │   ├── backtester/   # strategy backtesting engine
+│   │   │   ├── blend/        # risk-managed three-strategy portfolio
 │   │   │   ├── market_data/  # price/data feeds
 │   │   │   ├── nlp_engine/   # news fetching, rule-based sentiment, headline tags
 │   │   │   ├── quant_engine/ # signal generation
 │   │   │   ├── risk_manager/ # position sizing & halts
-│   │   │   └── trading_engine/# broker integration & order execution
+│   │   │   ├── strategy/     # market bias (bull/neutral/bear) profiles
+│   │   │   ├── trading_engine/# broker integration & order execution
+│   │   │   └── universe/     # stock screener / candidate lists
 │   │   └── tasks/            # scheduled jobs
-│   └── tests/
+│   └── tests/unit/
 ├── frontend/
 │   └── src/
 │       ├── api/              # API client
 │       ├── components/       # feature-organized React components
 │       ├── hooks/, store/, types/
 │       └── pages/
-├── scripts/                   # dev/setup scripts (run_dev.py, compare_sentiment.py, ...)
-└── ecosystem.config.js        # optional PM2 config for running as background services
-```
+├── data/
+│   ├── training/              # learning data exported by the pre-push hook (tracked)
+│   ├── cache/, models/        # price cache and model files (git-ignored)
+│   └── *.json                 # runtime settings / breaker state (git-ignored)
+├── docs/
+│   ├── patches/               # proposed changes that were never applied
+│   └── screenshots/
+├── notebooks/                 # research notebooks (risk_managed_blend.ipynb)
+├── scripts/                   # dev/setup scripts (run_dev.py, compare_sentiment.py, blend_backtest.py, ...)
+├── logs/                      # PM2 logs (git-ignored)
+└── ecosystem.config.js        # PM2 config for running as background services
 ```
 
 ## Running tests
 
 ```bash
 cd backend
-pytest
-```
-
-## Running tests
-
-Run the test suite with:
-
-```bash
 pytest
 ```
 
@@ -290,6 +292,23 @@ When the market bias is **bear**, the day-trade engine can **short** instead of 
 Safety rails: `ENABLE_SHORT_DAY_TRADES` (default on), shorting real money is blocked unless `ALLOW_SHORT_LIVE=true`, the stock must be shortable and easy to borrow on Alpaca, the account must have shorting enabled, the PDT guard applies, and entries stop at `DAY_TRADE_ENTRY_CUTOFF`. Shorting is skipped when `ENABLE_OPTIONS_TRADING` is on (bearish views use puts there). Losses on a short are not capped by the price, only by the stop order, so start on paper. Bear-market shorting has **not** been backtested (recent data is bullish).
 
 Exits (SELL on a long, BUY on a short) always close the **whole** position: open stop/bracket orders on the symbol are cancelled first, then it is liquidated at market. Only one scan runs at a time ("Scan Now" can't overlap the scheduled scan).
+
+## Risk-managed blend (three-strategy portfolio)
+
+A separate engine (`backend/app/services/blend/`) runs the portfolio from the research notebook `notebooks/risk_managed_blend.ipynb`. It splits capital between three strategies, each month in inverse proportion to their volatility over the past six months:
+
+| Sleeve | What it does |
+|---|---|
+| Noise | Day-trades SPY and QQQ: long when price breaks above a "noise band" around the open, short below it, checked every 30 minutes, always flat by the close (market-on-close). Sized so a typical day moves ~1%, at most 2× capital. |
+| Vol-managed S&P 500 | Holds `min(1.5, c / RV21)` × capital in the S&P 500 (through `VOO`, so it never nets against the SPY day trades), reset at each month-end. |
+| Momentum | Each month-end, buys the top 10% and shorts the bottom 10% of the 1,000 most-traded US stocks by 12-1 month return, beta-neutral and scaled to 12% yearly volatility. Fills at the next close. |
+
+The notebook reports 8.5% a year, 6.1% volatility, Sharpe 1.37 and a −5.2% worst fall from April 2018 to December 2026, versus −34% for SPY. Those results are **in-sample**, and costs are the main risk. The engine follows its paper-trading rule: it **closes everything and halts if equity falls 5.4% below its high** (`POST /api/v1/blend/resume` restarts it).
+
+- **Own account.** The blend holds 100+ long and short stocks overnight, which the day-trade bot's 15:50 flatten, 15% hard stops and breaker would interfere with. Create a second Alpaca paper account and set `BLEND_ENABLED=true`, `BLEND_ALPACA_API_KEY`, `BLEND_ALPACA_SECRET_KEY` in `backend/.env` (see `.env.example`). `BLEND_DRY_RUN=true` logs the orders instead of sending them.
+- **Starting.** On first start it prepares in the background (about 10 minutes of downloads), then opens all three sleeves at the next session's closing auction.
+- **Watching it.** `GET /api/v1/blend/status` (weights, pending rebalances, positions per sleeve, drawdown), `GET /api/v1/blend/orders` (every order with the price it was sized from; after 3 months check that costs are at most 1.5 bp for ETFs and 7.5 bp for stocks), `POST /api/v1/blend/halt`.
+- **Backtest.** `cd backend; python ../scripts/blend_backtest.py` runs the same code over 2016 onward on Alpaca data (first run downloads ~25 minutes, cached in `data/cache/blend/`).
 
 ## News, events and alerts
 
