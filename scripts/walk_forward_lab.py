@@ -104,7 +104,9 @@ def evaluate(panels, last_year: int):
     for cand in ps.CANDIDATES:
         panel = panels[cand.universe]
         base = walk_forward(panel, cand, FIRST_OOS_YEAR, last_year, BASE_BPS, train_start=TRAIN_START)
-        stress = walk_forward(panel, cand, FIRST_OOS_YEAR, last_year, STRESS_BPS, train_start=TRAIN_START)
+        # same yearly picks as the base run, charged triple costs
+        stress = walk_forward(panel, cand, FIRST_OOS_YEAR, last_year, STRESS_BPS, train_start=TRAIN_START,
+                              fixed_choices=base.chosen)
         if base.oos.empty:
             print(f"  {cand.name}: no out-of-sample years")
             continue
@@ -129,7 +131,7 @@ def evaluate(panels, last_year: int):
             "hindsight_cagr": hind[hk]["cagr"], "hindsight_sharpe": hind[hk]["sharpe"],
             "params_now": last_params, "param_changes": sum(
                 1 for a, b in zip(list(base.chosen.values()), list(base.chosen.values())[1:]) if a != b),
-            "pass": bool(passed),
+            "pass": bool(passed), "added_later": cand.name in ps.ADDED_AFTER_FIRST_RUN,
         })
         oos_daily[cand.name] = o["net"]
         print(f"  {cand.name:22s} OOS CAGR {m['cagr']*100:+6.1f}%  Sharpe {m['sharpe']:.2f}  "
@@ -169,10 +171,12 @@ def md_tables(rows, bench, oos, label):
          "| Strategy | Pass | OOS CAGR | OOS Sharpe | Max DD | In market | CAGR @15bp | 1st half | 2nd half | Median setting | Hindsight CAGR / Sharpe |",
          "|" + "---|" * 11]
     for r in rows:
-        a.append(f"| {r['strategy']} | {'yes' if r['pass'] else 'no'} | {pct(r['oos_cagr'])} | {r['oos_sharpe']:.2f} | "
+        a.append(f"| {r['strategy']}{'†' if r['added_later'] else ''} | {'yes' if r['pass'] else 'no'} | {pct(r['oos_cagr'])} | {r['oos_sharpe']:.2f} | "
                  f"{pct(r['oos_max_dd'])} | {r['oos_exposure'] * 100:.0f}% | {pct(r['oos_cagr_15bp'])} | "
                  f"{pct(r['oos_cagr_h1'])} | {pct(r['oos_cagr_h2'])} | {pct(r['median_param_cagr'])} | "
                  f"{pct(r['hindsight_cagr'])} / {r['hindsight_sharpe']:.2f} |")
+    if any(r["added_later"] for r in rows):
+        a += ["", "† added after the first real-price run of the other strategies, judged by the same rule."]
     b = ["### Benchmarks over the same OOS span", "", "| Benchmark | CAGR | Sharpe | Max DD |", "|---|---|---|---|"]
     for x in bench:
         b.append(f"| {x['benchmark']} | {pct(x['cagr'])} | {x['sharpe']:.2f} | {pct(x['max_dd'])} |")
