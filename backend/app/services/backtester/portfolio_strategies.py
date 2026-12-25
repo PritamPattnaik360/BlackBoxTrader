@@ -259,6 +259,46 @@ def buy_and_hold_equal(panel, cols: list[str] | None = None):
     return w
 
 
+# Added after the first real-price run (Dec 25, 2026), to look for more strategies that hold up.
+# They are judged by the same fixed rule, and the lab marks them, because choosing what to try
+# after seeing results is itself a mild form of fitting.
+
+def asset_class_momentum(panel, top_k: int = 3, lookback_months: int = 6):
+    """Monthly: the top-K asset-class ETFs by trailing return, each only if that return is positive."""
+    c = panel["close"][_cols(panel, ASSET_CLASS_ETFS)]
+    mom = _momentum(c, lookback_months)
+    pick = (mom.rank(axis=1, ascending=False) <= top_k) & (mom > 0)
+    w = _zero(panel)
+    w[c.columns] = pick.astype(float) / top_k
+    return hold_between_rebalances(w, month_end_mask(c.index))
+
+
+def low_vol_trend(panel, top_k: int = 10, vol_days: int = 126):
+    """low_volatility, but in cash while SPY is below its 200-day average."""
+    w = low_volatility(panel, top_k, vol_days)
+    on = _market_on(panel, _spy(panel))
+    return hold_between_rebalances(w.mul(on.astype(float), axis=0), month_end_mask(panel["close"].index))
+
+
+def breadth_timing(panel, min_breadth: float = 0.5):
+    """Hold all of 2005's largest stocks equally while at least `min_breadth` of them are above their 200-day average."""
+    c = panel["close"][_cols(panel, STOCKS_2005)]
+    above = (c > sma(c, 200)).where(sma(c, 200).notna())
+    breadth = above.mean(axis=1)
+    w = _zero(panel)
+    w[c.columns] = _equal(c.notna()).mul((breadth >= min_breadth).astype(float), axis=0)
+    return hold_between_rebalances(w, month_end_mask(c.index))
+
+
+def bond_gold_trend(panel, sma_days: int = 200):
+    """Diversifiers only: TLT, IEF and GLD, a third each, each held while above its average."""
+    cols = _cols(panel, ["TLT", "IEF", "GLD"])
+    c = panel["close"][cols]
+    w = _zero(panel)
+    w[cols] = ((c > sma(c, sma_days)).astype(float) / 3).where(sma(c, sma_days).notna(), 0.0)
+    return hold_between_rebalances(w, month_end_mask(c.index))
+
+
 # ----------------------------------------------------------------------------------------------
 # candidate list (grids kept small on purpose: every extra setting is another chance to overfit)
 # ----------------------------------------------------------------------------------------------
@@ -293,3 +333,15 @@ CANDIDATES: list[Candidate] = [
     Candidate("near_52w_high", near_52w_high, {"top_k": [5, 10]}, "stocks", "momentum",
               "stocks nearest their 52-week high, SPY trend filter"),
 ]
+CANDIDATES += [
+    Candidate("asset_class_momentum", asset_class_momentum, {"top_k": [2, 3], "lookback_months": [6, 12]}, "etf",
+              "rotation", "top asset-class ETFs by trailing return, only while that return is positive"),
+    Candidate("low_vol_trend", low_vol_trend, {"top_k": [5, 10], "vol_days": [63, 126]}, "stocks", "defensive",
+              "least volatile 2005 stocks, in cash when SPY is below its 200-day average"),
+    Candidate("breadth_timing", breadth_timing, {"min_breadth": [0.4, 0.5, 0.6]}, "stocks", "trend",
+              "all 2005 stocks while enough of them are above their 200-day average"),
+    Candidate("bond_gold_trend", bond_gold_trend, {"sma_days": [150, 200]}, "etf", "trend",
+              "TLT, IEF and GLD, each while above its average"),
+]
+ADDED_AFTER_FIRST_RUN = {"asset_class_momentum", "low_vol_trend", "breadth_timing", "bond_gold_trend"}
+

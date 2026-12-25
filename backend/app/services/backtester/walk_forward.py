@@ -113,10 +113,12 @@ def _key(p: dict) -> str:
 
 
 def walk_forward(panel: Panel, cand: Candidate, first_oos_year: int, last_year: int,
-                 cost_bps: float = 5.0, min_train_years: int = 3, train_start: str | None = None) -> WalkForwardResult:
+                 cost_bps: float = 5.0, min_train_years: int = 3, train_start: str | None = None,
+                 fixed_choices: dict[int, dict] | None = None) -> WalkForwardResult:
     """
     For each year Y in [first_oos_year, last_year]: score every parameter set on [train_start, Y-1]
-    by Sharpe of net returns, trade year Y with the best one. Strategies are causal, so computing
+    by Sharpe of net returns, trade year Y with the best one. `fixed_choices` (year -> params) skips
+    the pick and reuses earlier picks, e.g. to charge higher costs on the same trades. Strategies are causal, so computing
     each parameter set's returns once over the whole history and slicing is equivalent to rerunning
     them year by year (tests/unit/test_walk_forward.py checks this).
     """
@@ -134,6 +136,12 @@ def walk_forward(panel: Panel, cand: Candidate, first_oos_year: int, last_year: 
         if not test.any():
             continue
         if train.sum() < min_train_years * TRADING_DAYS * 0.9:
+            continue
+        if fixed_choices is not None:
+            if year not in fixed_choices:
+                continue
+            chosen[year] = fixed_choices[year]
+            pieces.append(runs[_key(fixed_choices[year])].loc[test])
             continue
         best, best_s = None, -np.inf
         for k, df in runs.items():

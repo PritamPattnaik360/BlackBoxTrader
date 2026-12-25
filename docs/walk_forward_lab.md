@@ -1,6 +1,6 @@
 # Walk-forward strategy lab
 
-`scripts/walk_forward_lab.py` tests 14 portfolio strategies (`backend/app/services/backtester/portfolio_strategies.py`)
+`scripts/walk_forward_lab.py` tests 18 portfolio strategies (`backend/app/services/backtester/portfolio_strategies.py`)
 so that the reported numbers come from years the strategy's settings were never fitted to.
 `scripts/collected_signal_study.py` does the same for the signals the bot itself has logged.
 
@@ -32,7 +32,10 @@ than the market, not to outrun it.
 - **Survivorship:** the stock universe is the largest US companies of 2005 that still trade, not
   today's winners. Companies that vanished since (Wachovia, Merrill, Time Warner...) can't be
   downloaded, so some bias remains. The ETF universe doesn't have this problem.
-- **Strategy selection:** 14 strategies were tried. With that many, one or two can pass by luck, so
-  a pass is evidence, not proof. The ideas come from published research, not from this data.
+- **Strategy selection:** 18 strategies were tried: 14 set before any real-price run, and 4 more
+  (marked † in the results) added after seeing that run. With that many, one or two can pass by
+  luck, so a pass is evidence, not proof. The ideas come from published research, not from this data.
+- **Cost stress:** the 15 bp run reuses the base run's yearly picks, so it charges more for the
+  same trades instead of letting the pick change.
 - **Not covered:** borrow costs (all long-only), taxes, and capacity. Results are daily-bar backtests,
   not live fills.
