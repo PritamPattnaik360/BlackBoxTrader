@@ -30,7 +30,9 @@ OUT = ROOT / "data" / "cache" / "compare"
 DEFAULT_TICKERS = "AAPL,MSFT,GOOGL,AMZN,NVDA,META,JPM,XOM,JNJ,PG,HD,COST,UNH,CAT,SPY"
 
 CURRENT = ["nlp_proxy", "sma_crossover", "regime_adaptive"]
-NEW = ["trend_adx_supertrend", "donchian_breakout", "rsi2_reversion", "macd_volume", "indicator_ensemble", "regime_indicators"]
+NEW = ["trend_adx_supertrend", "donchian_breakout", "rsi2_reversion", "macd_volume", "indicator_ensemble", "regime_indicators",
+       "trend_pullback", "high_52w", "squeeze_breakout", "calm_trend", "absolute_momentum", "keltner_trend",
+       "obv_breakout"]
 
 
 def run(tickers, start, end, strategies, loader=None, cost_bps=engine.DEFAULT_COST_BPS):
@@ -109,7 +111,8 @@ def main():
     print(md)
 
     OUT.mkdir(parents=True, exist_ok=True)
-    stem = OUT / f"compare_{'synthetic' if args.synthetic else 'yfinance'}_{start}_{end}"
+    custom = "" if args.synthetic or args.tickers == DEFAULT_TICKERS else f"_{len(tickers)}custom-{tickers[0]}"
+    stem = OUT / f"compare_{'synthetic' if args.synthetic else 'yfinance'}{custom}_{start}_{end}"
     stem.with_suffix(".json").write_text(json.dumps({"universe": label, "start": start, "end": end,
                                                      "cost_bps": args.cost_bps, "rows": rows}, indent=2))
     stem.with_suffix(".md").write_text(f"{label}, {start} to {end}\n\n{md}\n")

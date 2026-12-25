@@ -195,6 +195,158 @@ class RegimeIndicatorStrategy(RegimeAdaptiveStrategy):
         return pd.Series(out, index=df.index)
 
 
+# ── Second batch: trend-continuation candidates (Dec 25) ─────────────────────
+
+class TrendPullbackStrategy(BaseStrategy):
+    """
+    Buy the dip inside a strong uptrend.
+
+    Enter: close > SMA(200), EMA(50) > SMA(200), ADX >= 20, and the stochastic %K turns back
+           up through 20 (a short pullback ending), with close above EMA(50).
+    Exit:  close below EMA(50), or a 3 ATR trailing stop.
+    """
+
+    def __init__(self, adx_min: float = 20.0, atr_stop_mult: float = 3.0):
+        self.adx_min, self.atr_stop_mult, self.max_hold = adx_min, atr_stop_mult, None
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        c = df["close"]
+        sma200, ema50 = ind.sma(c, 200), ind.ema(c, 50)
+        k = ind.stochastic(df)["stoch_k"]
+        turn_up = (k > 20) & (k.shift(1) <= 20)
+        buy = (c > sma200) & (ema50 > sma200) & (ind.adx(df)["adx"] >= self.adx_min) & turn_up & (c > ema50)
+        sell = c < ema50
+        return _signals(df.index, buy, sell)
+
+
+class High52WeekStrategy(BaseStrategy):
+    """
+    52-week-high momentum: stocks making new highs tend to keep making them.
+
+    Enter: close within 2% of the prior 252-day high, 6-month return > 0, close > SMA(200),
+           and money flowing in (CMF > 0).
+    Exit:  close below SMA(50), or a 3 ATR trailing stop.
+    """
+
+    def __init__(self, near: float = 0.98, atr_stop_mult: float = 3.0):
+        self.near, self.atr_stop_mult, self.max_hold = near, atr_stop_mult, None
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        c = df["close"]
+        hi252 = df["high"].rolling(252, min_periods=252).max().shift(1)
+        buy = (c >= self.near * hi252) & (ind.roc(c, 126) > 0) & (c > ind.sma(c, 200)) & (ind.cmf(df) > 0)
+        sell = c < ind.sma(c, 50)
+        return _signals(df.index, buy, sell)
+
+
+class SqueezeBreakoutStrategy(BaseStrategy):
+    """
+    Volatility squeeze then expansion (Bollinger width at a 6-month low, then a break up).
+
+    Enter: Bollinger width was in its lowest 20% of the last 126 days within the past 5 bars,
+           close breaks above the upper band, CMF > 0 and close > SMA(200).
+    Exit:  close below the middle band, or a 2.5 ATR trailing stop.
+    """
+
+    def __init__(self, atr_stop_mult: float = 2.5):
+        self.atr_stop_mult, self.max_hold = atr_stop_mult, None
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        c = df["close"]
+        bb = ind.bollinger(c)
+        w = bb["bb_width"]
+        low_w = w <= w.rolling(126, min_periods=126).quantile(0.2)
+        squeezed = low_w.astype(float).rolling(5, min_periods=1).max() > 0
+        buy = squeezed & (c > bb["bb_upper"]) & (ind.cmf(df) > 0) & (c > ind.sma(c, 200))
+        sell = c < bb["bb_mid"]
+        return _signals(df.index, buy, sell)
+
+
+class CalmTrendStrategy(BaseStrategy):
+    """
+    Hold long-term uptrends only while volatility is calm.
+
+    Enter: EMA(50) > SMA(200), close > EMA(50), and ATR% (ATR / close) below its 1-year median.
+    Exit:  close below SMA(200), EMA(50) < SMA(200), or ATR% above 1.5x its 1-year median,
+           or a 4 ATR trailing stop.
+    """
+
+    def __init__(self, atr_stop_mult: float = 4.0):
+        self.atr_stop_mult, self.max_hold = atr_stop_mult, None
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        c = df["close"]
+        ema50, sma200 = ind.ema(c, 50), ind.sma(c, 200)
+        atr_pct = ind.atr(df) / c
+        med = atr_pct.rolling(252, min_periods=252).median()
+        buy = (ema50 > sma200) & (c > ema50) & (atr_pct < med)
+        sell = (c < sma200) | (ema50 < sma200) | (atr_pct > 1.5 * med)
+        return _signals(df.index, buy, sell)
+
+
+class AbsoluteMomentumStrategy(BaseStrategy):
+    """
+    12-1 month time-series momentum, the classic trend premium.
+
+    Enter: return from 12 months ago to 1 month ago > 0 and close > SMA(200).
+    Exit:  that return below -2%, or close more than 3% under SMA(200) (bands cut churn),
+           or a 4 ATR trailing stop.
+    """
+
+    def __init__(self, atr_stop_mult: float = 4.0):
+        self.atr_stop_mult, self.max_hold = atr_stop_mult, None
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        c = df["close"]
+        mom = c.shift(21) / c.shift(252) - 1
+        sma200 = ind.sma(c, 200)
+        buy = (mom > 0) & (c > sma200)
+        sell = (mom < -0.02) | (c < 0.97 * sma200)
+        return _signals(df.index, buy, sell)
+
+
+class KeltnerTrendStrategy(BaseStrategy):
+    """
+    Keltner channel breakout in a trending market.
+
+    Enter: close above the upper Keltner band (EMA20 + 2 ATR) with ADX >= 25 and +DI > -DI.
+    Exit:  close below the Keltner middle (EMA20), or a 3 ATR trailing stop.
+    """
+
+    def __init__(self, adx_min: float = 25.0, atr_stop_mult: float = 3.0):
+        self.adx_min, self.atr_stop_mult, self.max_hold = adx_min, atr_stop_mult, None
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        c = df["close"]
+        kc = ind.keltner(df)
+        a = ind.adx(df)
+        buy = (c > kc["keltner_upper"]) & (a["adx"] >= self.adx_min) & (a["plus_di"] > a["minus_di"])
+        sell = c < kc["keltner_mid"]
+        return _signals(df.index, buy, sell)
+
+
+class OBVBreakoutStrategy(BaseStrategy):
+    """
+    Volume leads price: OBV makes a new 50-day high while price is near its own.
+
+    Enter: OBV above its prior 50-day high, close within 3% of the prior 50-day high,
+           close > SMA(200).
+    Exit:  close below EMA(20) while OBV is under its 20-day EMA, or a 3 ATR trailing stop.
+    """
+
+    def __init__(self, atr_stop_mult: float = 3.0):
+        self.atr_stop_mult, self.max_hold = atr_stop_mult, None
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        c = df["close"]
+        obv = ind.obv(df)
+        obv_hi = obv.rolling(50, min_periods=50).max().shift(1)
+        px_hi = df["high"].rolling(50, min_periods=50).max().shift(1)
+        buy = (obv > obv_hi) & (c >= 0.97 * px_hi) & (c > ind.sma(c, 200))
+        sell = (c < ind.ema(c, 20)) & (obv < ind.ema(obv, 20))
+        return _signals(df.index, buy, sell)
+
+
 INDICATOR_STRATEGIES = {
     "buy_and_hold": BuyAndHoldStrategy,
     "trend_adx_supertrend": TrendADXSupertrendStrategy,
@@ -203,4 +355,11 @@ INDICATOR_STRATEGIES = {
     "macd_volume": MACDVolumeStrategy,
     "indicator_ensemble": IndicatorEnsembleStrategy,
     "regime_indicators": RegimeIndicatorStrategy,
+    "trend_pullback": TrendPullbackStrategy,
+    "high_52w": High52WeekStrategy,
+    "squeeze_breakout": SqueezeBreakoutStrategy,
+    "calm_trend": CalmTrendStrategy,
+    "absolute_momentum": AbsoluteMomentumStrategy,
+    "keltner_trend": KeltnerTrendStrategy,
+    "obv_breakout": OBVBreakoutStrategy,
 }
