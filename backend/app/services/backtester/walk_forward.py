@@ -139,8 +139,10 @@ def walk_forward(panel: Panel, cand: Candidate, first_oos_year: int, last_year: 
         for k, df in runs.items():
             r = df.loc[train, "net"]
             s = r.mean() / r.std() if r.std() > 0 else -np.inf
-            if s > best_s:
+            if np.isfinite(s) and s > best_s:
                 best, best_s = k, s
+        if best is None:                     # nothing traded in the training years: keep the first setting
+            best = next(iter(runs))
         chosen[year] = params[best]
         pieces.append(runs[best].loc[test])
     oos = pd.concat(pieces) if pieces else pd.DataFrame(columns=["net", "exposure", "turnover"])
