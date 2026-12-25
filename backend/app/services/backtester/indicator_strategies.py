@@ -363,3 +363,38 @@ INDICATOR_STRATEGIES = {
     "keltner_trend": KeltnerTrendStrategy,
     "obv_breakout": OBVBreakoutStrategy,
 }
+
+LIVE_SET = ("calm_trend", "obv_breakout", "absolute_momentum", "high_52w", "keltner_trend")
+
+
+def held_mask(strategy, df: pd.DataFrame) -> pd.Series:
+    """True on each bar's close where `strategy` (with its own stops) holds a position."""
+    from app.services.backtester import engine
+    sig = strategy.generate_signals(df).reindex(df.index).fillna(0)
+    _, trades = engine._simulate_next_open(df, sig, 1_000_000.0, cost=0.0,
+                                           atr_mult=getattr(strategy, "atr_stop_mult", None),
+                                           max_hold=getattr(strategy, "max_hold", None))
+    held = np.zeros(len(df), dtype=bool)
+    for _, t in trades.iterrows():
+        a, b = df.index.get_loc(t["entry_ts"]), df.index.get_loc(t["exit_ts"])
+        held[a:(b + 1 if t["exit_reason"] == "end" else b)] = True
+    return pd.Series(held, index=df.index)
+
+
+class StrategyVoteStrategy(BaseStrategy):
+    """
+    The live strategies factor traded on its own: the five strategies in LIVE_SET vote.
+
+    Enter: at least `min_long` of them hold a position. Exit: none of them do, or a 3 ATR stop.
+    """
+
+    def __init__(self, min_long: int = 2, atr_stop_mult: float = 3.0):
+        self.min_long, self.atr_stop_mult, self.max_hold = min_long, atr_stop_mult, None
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        count = sum(held_mask(INDICATOR_STRATEGIES[n](), df).astype(int) for n in LIVE_SET)
+        return _signals(df.index, count >= self.min_long, count == 0)
+
+
+INDICATOR_STRATEGIES["strategy_vote"] = StrategyVoteStrategy
+

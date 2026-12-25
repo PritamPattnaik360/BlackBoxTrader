@@ -67,6 +67,7 @@ class QuantAnalysis:
     stop_mult_adj:        float = 0.0       # profile ATR-stop adjustment
     components:           dict = field(default_factory=dict)
     indicator_score:      float = 0.0       # ADX/Supertrend + money flow + oscillators (indicator_signal)
+    strategy_score:       float = 0.0       # average vote of the live daily strategies (strategy_signals)
 
 
 async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> QuantAnalysis:
@@ -77,7 +78,7 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
     Outside market hours the daily swing-trading factors are used instead.
     """
     from app.services.market_data.yfinance_client import get_ohlcv, get_intraday_5m
-    from app.services.quant_engine import momentum, mean_reversion, technical, indicator_signal
+    from app.services.quant_engine import momentum, mean_reversion, technical, indicator_signal, strategy_signals
     from app.services.quant_engine.intraday import compute_all as intraday_compute
     from app.services.adaptive.adaptive_engine import get_param
 
@@ -99,21 +100,24 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
 
     if prices is not None and not prices.empty:
         from app.services.quant_engine import trendlines as trendlines_mod
-        mom_score, mr_score, tech_score, tl_result, ind_result = await asyncio.gather(
+        mom_score, mr_score, tech_score, tl_result, ind_result, strat_result = await asyncio.gather(
             asyncio.to_thread(momentum.compute,          prices),
             asyncio.to_thread(mean_reversion.compute,    prices),
             asyncio.to_thread(technical.compute,         prices),
             asyncio.to_thread(trendlines_mod.compute,    df_daily, 5, 90),
             asyncio.to_thread(indicator_signal.compute,  df_daily),
+            asyncio.to_thread(strategy_signals.compute,  df_daily if _settings.strategy_signal_weight > 0 else None),
         )
     else:
         mom_score = mr_score = tech_score = 0.0
         ind_result = indicator_signal.compute(None)
+        strat_result = strategy_signals.compute(None)
         tl_result = {"score": 0.0, "support_level": 0.0, "resistance_level": 0.0,
                      "trend_dir": "sideways", "breakout": False, "breakdown": False,
                      "slope_score": 0.0, "channel_score": 0.0}
     trendline_score = tl_result["score"]
     indicator_score = float(ind_result["score"])
+    strategy_score  = float(strat_result["score"])
 
     # ── Intraday signals (market hours only) ─────────────────────────────
     intraday_result = {"combined": 0.0, "vwap": 0.0, "orb": 0.0, "intraday_momentum": 0.0, "fade": 0.0, "rvol": 1.0}
@@ -152,12 +156,14 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
                 + w["technical"]      * tech_score
                 + w["trendlines"]     * trendline_score
                 + w.get("indicators", 0.0) * indicator_score
+                + w.get("strategies", 0.0) * strategy_score
                 + w.get("llm", 0.0)   * llm)
 
     base = profile.intraday_weights if market_open else profile.daily_weights
     # Indicator factor slice (settings.indicator_signal_weight; 0 = off). Applied on top of the
     # profile, and of any learned weights, so their component sets stay unchanged.
     base = market_bias.with_indicators(base, _settings.indicator_signal_weight)
+    base = market_bias.with_strategies(base, _settings.strategy_signal_weight)
 
     # Adaptive base thresholds, shifted by the market-bias profile
     # (bull: easier BUY / harder SELL; bear: much harder BUY / easier exit).
@@ -249,6 +255,8 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
         active_scores.append(trendline_score)
     if indicator_score != 0.0 and w.get("indicators", 0.0) > 0:
         active_scores.append(indicator_score)
+    if strategy_score != 0.0 and w.get("strategies", 0.0) > 0:
+        active_scores.append(strategy_score)
     n_agree    = sum(1 for s in active_scores if (s > 0) == (combined > 0))
     confidence = min(nlp_confidence + (n_agree / len(active_scores)) * 0.3, 1.0)
 
@@ -263,6 +271,7 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
         intraday_score=round(intraday_score, 4),
         trendline_score=round(trendline_score, 4),
         indicator_score=round(indicator_score, 4),
+        strategy_score=round(strategy_score, 4),
         llm_active=llm_online,
         intraday_active=intraday_active,
         bias=bias,
@@ -303,6 +312,8 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
             "ind_cmf":                  ind_result["cmf"],
             "ind_mfi":                  ind_result["mfi"],
             "ind_stoch_k":              ind_result["stoch_k"],
+            "strategies":               round(strategy_score, 4),
+            "strategy_votes":           strat_result["votes"],
             "buy_threshold":            round(buy_thr, 4),
             "sell_threshold":           round(sell_thr, 4),
             "breakout_mode":            breakout_confirmed,

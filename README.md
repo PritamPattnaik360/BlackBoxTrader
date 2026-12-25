@@ -325,7 +325,7 @@ gives it `INDICATOR_SIGNAL_WEIGHT` (default 12%) of the blend and scales the bia
 fit; set it to 0 to trade exactly as before. Its parts are saved in each signal's components (`indicators`,
 `ind_adx`, `ind_cmf`, ...).
 
-**Backtests:** five daily strategies use the library, beside the older ones:
+**Backtests:** these daily strategies use the library, beside the older ones:
 
 | Strategy | Idea |
 |---|---|
@@ -334,7 +334,25 @@ fit; set it to 0 to trade exactly as before. Its parts are saved in each signal'
 | `rsi2_reversion` | RSI(2) < 10 flush (lower Bollinger band or MFI < 30) above the 200-day SMA; exit above the 5-day SMA, 10 days, or 3 ATR stop |
 | `macd_volume` | MACD cross up confirmed by CMF > 0 and OBV above its EMA; exit on a cross down with CMF < 0, or 3 ATR stop |
 | `indicator_ensemble` | The live indicator factor traded alone: score ≥ 0.30 to buy, ≤ -0.10 to exit |
+| `regime_indicators` | `regime_adaptive` with the indicator factor as an entry filter (≥ 0) and early exit (≤ -0.25) |
+| `calm_trend` | 50-day EMA over the 200-day SMA while ATR% is below its 1-year median; exit on a trend break, ATR% > 1.5x median, or 4 ATR stop |
+| `obv_breakout` | OBV at a new 50-day high with price within 3% of its own, above the 200-day SMA; exit below EMA20 with OBV weakening, or 3 ATR stop |
+| `absolute_momentum` | 12-1 month return > 0 above the 200-day SMA; exit at < -2% or 3% under the SMA, or 4 ATR stop |
+| `high_52w` | Within 2% of the 52-week high, 6-month return > 0, CMF > 0; exit below the 50-day SMA or 3 ATR stop |
+| `keltner_trend` | Close over the upper Keltner band with ADX ≥ 25 and +DI > -DI; exit below EMA20 or 3 ATR stop |
+| `squeeze_breakout` | Bollinger width at a 6-month low, then a close over the upper band with CMF > 0; exit below the middle band |
+| `trend_pullback` | Stochastic turning up through 20 in a strong uptrend; exit below EMA50 or 3 ATR stop |
+| `strategy_vote` | The live strategies factor traded alone: long while 2+ of the five live strategies hold |
 | `buy_and_hold` | Benchmark |
+
+**Live strategies:** `strategy_signals.py` replays the five strategies in `LIVE_STRATEGIES` (default
+`calm_trend,obv_breakout,absolute_momentum,high_52w,keltner_trend`, the five that were profitable in all three
+real-price backtests: 2018 to today and the 2022 bear market on the default 15 tickers, and 2018 to today on 15
+other stocks) over each stock's daily history, with their stops, and each votes on the latest bar: fresh entry
++1, holding +0.5, flat 0, fresh exit -1. The average gets `STRATEGY_SIGNAL_WEIGHT` (default 15%) of the blend;
+0 turns it off. The votes are saved in each signal's components (`strategies`, `strategy_votes`). It only changes
+the score: order sizing, stops and paper/live mode stay as configured. With `DAY_TRADE_ONLY=true` (the default)
+positions still close the same day, so these multi-day strategies only shift which stocks the bot buys.
 
 Daily backtests now fill a signal seen at the close at the **next open**, charge 5 bp per side, and apply each
 strategy's ATR trailing stop and time stop; pass `{"fill": "close"}` in params for the old same-close fills.

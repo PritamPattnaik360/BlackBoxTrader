@@ -223,16 +223,27 @@ def get_profile(bias: str | None = None) -> Profile:
     return base
 
 
-def with_indicators(weights: dict, share: float) -> dict:
-    """Carve a slice for the indicator factor (quant_engine.indicator_signal: ADX/Supertrend,
-    money flow, stochastic/CCI) out of a weight set, scaling the rest so it still sums to 1.
-    share <= 0 leaves the weights untouched."""
+def with_factor(weights: dict, name: str, share: float) -> dict:
+    """Carve a slice for an add-on factor out of a weight set, scaling the rest so it still
+    sums to 1. share is clipped to 0..0.5; share <= 0 leaves the weights untouched."""
     share = max(0.0, min(0.5, float(share or 0.0)))
     if share == 0.0:
         return dict(weights)
     out = {k: v * (1 - share) for k, v in weights.items()}
-    out["indicators"] = share
+    out[name] = share
     return out
+
+
+def with_indicators(weights: dict, share: float) -> dict:
+    """Slice for the indicator factor (quant_engine.indicator_signal: ADX/Supertrend,
+    money flow, stochastic/CCI)."""
+    return with_factor(weights, "indicators", share)
+
+
+def with_strategies(weights: dict, share: float) -> dict:
+    """Slice for the live strategies factor (quant_engine.strategy_signals: the backtested
+    daily strategies voting on today's bar)."""
+    return with_factor(weights, "strategies", share)
 
 
 def with_llm(weights: dict, llm_share: float = 0.20) -> dict:

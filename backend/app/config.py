@@ -92,6 +92,12 @@ class Settings(BaseSettings):
     # goes to it and the profile's other weights scale down to fit. 0 turns it off.
     # Judge it with the `indicator_ensemble` backtest strategy (scripts/compare_strategies.py).
     indicator_signal_weight: float = 0.12
+    # Live strategies factor (quant_engine.strategy_signals): the daily strategies listed in
+    # live_strategies vote on each stock's latest bar (fresh entry +1, holding +0.5, flat 0,
+    # fresh exit -1) and the average gets this share of the blend. 0 turns it off.
+    # Chosen because each was profitable on real prices in every backtest window (see the PR).
+    strategy_signal_weight: float = 0.15
+    live_strategies: str = "calm_trend,obv_breakout,absolute_momentum,high_52w,keltner_trend"
 
     # Nightly self-learning (component weights + day-trade stop/target tuning).
     # See app/services/adaptive/daily_learner.py. Set LEARNING_ENABLED=false to freeze the algos.
