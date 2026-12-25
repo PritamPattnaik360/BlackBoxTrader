@@ -1,0 +1,63 @@
+# Runs the indicator/strategy unit tests and backtests every daily strategy on real Yahoo Finance
+# prices (scripts/compare_strategies.py). Results show in the run's summary and as an artifact.
+# Read-only: no secrets, no broker access, no orders.
+name: Strategy backtest
+
+on:
+  pull_request:
+    paths:
+      - "backend/app/services/backtester/**"
+      - "backend/app/services/quant_engine/**"
+      - "scripts/compare_strategies.py"
+      - ".github/workflows/strategy-backtest.yml"
+  workflow_dispatch:
+    inputs:
+      tickers:
+        description: "Comma-separated tickers (blank = the script's default 15)"
+        required: false
+        default: ""
+      start:
+        description: "Start date"
+        required: false
+        default: "2018-01-01"
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install --quiet pandas numpy yfinance pyarrow pytest
+      - name: Unit tests (indicators + strategies)
+        working-directory: backend
+        run: python -m pytest --noconftest -q tests/unit/test_indicators.py tests/unit/test_indicator_strategies.py
+      - name: Compare strategies on real prices
+        working-directory: backend
+        env:
+          TICKERS: ${{ github.event.inputs.tickers }}
+          START: ${{ github.event.inputs.start || '2018-01-01' }}
+        run: |
+          args="--start $START"
+          if [ -n "$TICKERS" ]; then args="$args --tickers $TICKERS"; fi
+          python ../scripts/compare_strategies.py $args | tee ../compare.txt
+          # second window: the 2022 bear market and the recovery, to see how each rule holds up out of a bull run
+          python ../scripts/compare_strategies.py --start 2021-11-01 --end 2023-12-31 | tee -a ../compare.txt
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Strategy comparison (next-open fills, 5 bp per side)" >> "$GITHUB_STEP_SUMMARY"
+          for f in data/cache/compare/*.md; do [ -f "$f" ] && { cat "$f"; echo; } >> "$GITHUB_STEP_SUMMARY"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: strategy-comparison
+          path: |
+            data/cache/compare/
+            compare.txt

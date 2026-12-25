@@ -87,6 +87,12 @@ class Settings(BaseSettings):
     # still only runs during market hours. The advisor chat is unaffected.
     llm_signal_enabled: bool = False
 
+    # Indicator factor (quant_engine/indicator_signal.py): ADX + Supertrend trend, money flow
+    # (Chaikin Money Flow, MFI, OBV) and stochastic/CCI from daily OHLCV. This share of the blend
+    # goes to it and the profile's other weights scale down to fit. 0 turns it off.
+    # Judge it with the `indicator_ensemble` backtest strategy (scripts/compare_strategies.py).
+    indicator_signal_weight: float = 0.12
+
     # Nightly self-learning (component weights + day-trade stop/target tuning).
     # See app/services/adaptive/daily_learner.py. Set LEARNING_ENABLED=false to freeze the algos.
     learning_enabled: bool = True

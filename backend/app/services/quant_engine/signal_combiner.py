@@ -66,6 +66,7 @@ class QuantAnalysis:
     size_mult:            float = 1.0       # profile position-size multiplier
     stop_mult_adj:        float = 0.0       # profile ATR-stop adjustment
     components:           dict = field(default_factory=dict)
+    indicator_score:      float = 0.0       # ADX/Supertrend + money flow + oscillators (indicator_signal)
 
 
 async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> QuantAnalysis:
@@ -76,9 +77,11 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
     Outside market hours the daily swing-trading factors are used instead.
     """
     from app.services.market_data.yfinance_client import get_ohlcv, get_intraday_5m
-    from app.services.quant_engine import momentum, mean_reversion, technical
+    from app.services.quant_engine import momentum, mean_reversion, technical, indicator_signal
     from app.services.quant_engine.intraday import compute_all as intraday_compute
     from app.services.adaptive.adaptive_engine import get_param
+
+    from app.config import settings as _settings
 
     market_open = _market_is_open()
     bias        = market_bias.get_bias()
@@ -96,18 +99,21 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
 
     if prices is not None and not prices.empty:
         from app.services.quant_engine import trendlines as trendlines_mod
-        mom_score, mr_score, tech_score, tl_result = await asyncio.gather(
+        mom_score, mr_score, tech_score, tl_result, ind_result = await asyncio.gather(
             asyncio.to_thread(momentum.compute,          prices),
             asyncio.to_thread(mean_reversion.compute,    prices),
             asyncio.to_thread(technical.compute,         prices),
             asyncio.to_thread(trendlines_mod.compute,    df_daily, 5, 90),
+            asyncio.to_thread(indicator_signal.compute,  df_daily),
         )
     else:
         mom_score = mr_score = tech_score = 0.0
+        ind_result = indicator_signal.compute(None)
         tl_result = {"score": 0.0, "support_level": 0.0, "resistance_level": 0.0,
                      "trend_dir": "sideways", "breakout": False, "breakdown": False,
                      "slope_score": 0.0, "channel_score": 0.0}
     trendline_score = tl_result["score"]
+    indicator_score = float(ind_result["score"])
 
     # ── Intraday signals (market hours only) ─────────────────────────────
     intraday_result = {"combined": 0.0, "vwap": 0.0, "orb": 0.0, "intraday_momentum": 0.0, "fade": 0.0, "rvol": 1.0}
@@ -132,7 +138,6 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
     # The LLM trading signal only runs while the US market is open; outside the
     # session the daily factors are used alone (no point burning inference on
     # signals that can't be traded until the next open).
-    from app.config import settings as _settings
     llm_online = _settings.llm_signal_enabled and market_open and await llm_alive()
 
     def _blend(w: dict, llm: float) -> float:
@@ -146,9 +151,13 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
                 + w["mean_reversion"] * mr_score
                 + w["technical"]      * tech_score
                 + w["trendlines"]     * trendline_score
+                + w.get("indicators", 0.0) * indicator_score
                 + w.get("llm", 0.0)   * llm)
 
     base = profile.intraday_weights if market_open else profile.daily_weights
+    # Indicator factor slice (settings.indicator_signal_weight; 0 = off). Applied on top of the
+    # profile, and of any learned weights, so their component sets stay unchanged.
+    base = market_bias.with_indicators(base, _settings.indicator_signal_weight)
 
     # Adaptive base thresholds, shifted by the market-bias profile
     # (bull: easier BUY / harder SELL; bear: much harder BUY / easier exit).
@@ -238,6 +247,8 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
         active_scores.append(llm_score)
     if trendline_score != 0.0:
         active_scores.append(trendline_score)
+    if indicator_score != 0.0 and w.get("indicators", 0.0) > 0:
+        active_scores.append(indicator_score)
     n_agree    = sum(1 for s in active_scores if (s > 0) == (combined > 0))
     confidence = min(nlp_confidence + (n_agree / len(active_scores)) * 0.3, 1.0)
 
@@ -251,6 +262,7 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
         llm_score=round(llm_score, 4),
         intraday_score=round(intraday_score, 4),
         trendline_score=round(trendline_score, 4),
+        indicator_score=round(indicator_score, 4),
         llm_active=llm_online,
         intraday_active=intraday_active,
         bias=bias,
@@ -282,6 +294,15 @@ async def analyze(ticker: str, nlp_score: float, nlp_confidence: float) -> Quant
             "trendline_dir":            tl_result["trend_dir"],
             "trendline_breakout":       tl_result["breakout"],
             "trendline_breakdown":      tl_result["breakdown"],
+            "indicators":               round(indicator_score, 4),
+            "ind_trend":                ind_result["trend"],
+            "ind_volume":               ind_result["volume"],
+            "ind_oscillator":           ind_result["oscillator"],
+            "ind_adx":                  ind_result["adx"],
+            "ind_supertrend_dir":       ind_result["supertrend_dir"],
+            "ind_cmf":                  ind_result["cmf"],
+            "ind_mfi":                  ind_result["mfi"],
+            "ind_stoch_k":              ind_result["stoch_k"],
             "buy_threshold":            round(buy_thr, 4),
             "sell_threshold":           round(sell_thr, 4),
             "breakout_mode":            breakout_confirmed,

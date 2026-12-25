@@ -223,6 +223,18 @@ def get_profile(bias: str | None = None) -> Profile:
     return base
 
 
+def with_indicators(weights: dict, share: float) -> dict:
+    """Carve a slice for the indicator factor (quant_engine.indicator_signal: ADX/Supertrend,
+    money flow, stochastic/CCI) out of a weight set, scaling the rest so it still sums to 1.
+    share <= 0 leaves the weights untouched."""
+    share = max(0.0, min(0.5, float(share or 0.0)))
+    if share == 0.0:
+        return dict(weights)
+    out = {k: v * (1 - share) for k, v in weights.items()}
+    out["indicators"] = share
+    return out
+
+
 def with_llm(weights: dict, llm_share: float = 0.20) -> dict:
     """Carve an LLM slice out of a weight set, scaling the rest so it still sums to 1."""
     out = {k: v * (1 - llm_share) for k, v in weights.items()}
