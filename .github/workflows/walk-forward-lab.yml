@@ -40,9 +40,9 @@ jobs:
         run: python -m pytest --noconftest -q tests/unit/test_walk_forward.py
       - name: Walk-forward on real prices
         working-directory: backend
-        run: python ../scripts/walk_forward_lab.py | tee ../walk_forward.txt
+        run: set -o pipefail; python ../scripts/walk_forward_lab.py | tee ../walk_forward.txt
       - name: Collected-signal study
-        run: python scripts/collected_signal_study.py | tee -a walk_forward.txt
+        run: set -o pipefail; python scripts/collected_signal_study.py | tee -a walk_forward.txt
       - name: Summary
         if: always()
         run: |

@@ -51,7 +51,7 @@ def load() -> pd.DataFrame:
     df = pd.DataFrame(rows)
     ts = pd.to_datetime(df["ts"], format="mixed").dt.tz_localize("UTC").dt.tz_convert("America/New_York")
     df["ts"], df["day"] = ts, ts.dt.normalize().dt.tz_localize(None)
-    df = df[(ts.dt.dayofweek < 5) & (ts.dt.hour * 60 + ts.dt.minute < 15 * 60 + 45)]
+    df = df[(ts.dt.day_of_week < 5) & (ts.dt.hour * 60 + ts.dt.minute < 15 * 60 + 45)]
     df = df.sort_values("ts").groupby(["ticker", "day"]).tail(1)
     df["ret"] = df["exit"] / df["entry"] - 1                  # next-day close-to-close move of the stock
     return df.reset_index(drop=True)

@@ -69,6 +69,8 @@ def download(tickers: list[str], start: str, end: str) -> dict[str, pd.DataFrame
 
 def real_panels(start: str, end: str) -> dict[str, dict]:
     etf = download(ps.ETF_UNIVERSE + ["^VIX"], start, end)
+    first = etf["close"].apply(lambda c: c.first_valid_index())
+    print("  ETF data starts: " + ", ".join(f"{t} {d.date()}" for t, d in first.items() if d is not None))
     etf["aux"] = etf["close"][["^VIX"]].copy()
     for k in ["open", "high", "low", "close", "volume"]:
         etf[k] = etf[k].drop(columns=["^VIX"])
