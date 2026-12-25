@@ -49,6 +49,8 @@ jobs:
           python ../scripts/compare_strategies.py $args | tee ../compare.txt
           # second window: the 2022 bear market and the recovery, to see how each rule holds up out of a bull run
           python ../scripts/compare_strategies.py --start 2021-11-01 --end 2023-12-31 | tee -a ../compare.txt
+          # third: a different set of stocks (not the default 15) as an out-of-sample check
+          python ../scripts/compare_strategies.py --start 2018-01-01 --tickers ADBE,ORCL,INTC,CSCO,KO,PEP,WMT,MRK,PFE,BA,GE,F,DIS,NKE,VZ | tee -a ../compare.txt
       - name: Summary
         if: always()
         run: |
