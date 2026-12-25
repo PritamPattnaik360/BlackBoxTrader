@@ -38,6 +38,55 @@ const STRATEGIES = [
       'Compare it against the SMA crossover over 2018–2026 to see the effect of regime switching.',
   },
   {
+    value: 'buy_and_hold',
+    label: 'Buy & Hold — benchmark',
+    intraday: false,
+    explain:
+      'Buys every ticker at the first open and holds to the end. The bar every other strategy has to beat ' +
+      'on return per unit of risk (Sharpe, drawdown).',
+  },
+  {
+    value: 'trend_adx_supertrend',
+    label: 'Trend — ADX + Supertrend',
+    intraday: false,
+    explain:
+      'Trend following only when there is a trend: buys when Supertrend points up, ADX ≥ 20 with +DI over -DI, ' +
+      'and price is above its 200-day EMA. Exits when Supertrend flips down or on a 3.5 ATR trailing stop.',
+  },
+  {
+    value: 'donchian_breakout',
+    label: 'Breakout — 55-day Donchian + volume',
+    intraday: false,
+    explain:
+      'Turtle-style breakout: buys a close above the prior 55-day high on 1.2x+ relative volume with ADX rising. ' +
+      'Exits on a close below the prior 20-day low or a 2.5 ATR trailing stop.',
+  },
+  {
+    value: 'rsi2_reversion',
+    label: 'Mean reversion — RSI(2) dip in an uptrend',
+    intraday: false,
+    explain:
+      'Buys short, sharp dips in stocks above their 200-day SMA: RSI(2) < 10 plus a close under the lower ' +
+      'Bollinger band or MFI < 30. Exits above the 5-day SMA, RSI(2) > 70, after 10 days, or a 3 ATR stop.',
+  },
+  {
+    value: 'macd_volume',
+    label: 'Momentum — MACD + money flow',
+    intraday: false,
+    explain:
+      'Buys a MACD histogram cross above zero only when Chaikin Money Flow is positive, OBV is above its 20-day EMA, ' +
+      'price is above its 100-day EMA and RSI(14) < 70. Exits on a MACD cross down with money flowing out, or a 3 ATR stop.',
+  },
+  {
+    value: 'indicator_ensemble',
+    label: 'Indicator factor — live blend input',
+    intraday: false,
+    explain:
+      'Trades the new live indicator factor on its own (ADX/Supertrend trend, CMF/MFI/OBV money flow, stochastic/CCI). ' +
+      'Buys at a score ≥ 0.30 above the 200-day EMA, exits at ≤ -0.10 or a 3 ATR stop. Use it to judge whether the factor ' +
+      'earns its 12% weight in the live signal (INDICATOR_SIGNAL_WEIGHT).',
+  },
+  {
     value: 'intraday_orb',
     label: 'Intraday ORB + VWAP (day trading)',
     intraday: true,

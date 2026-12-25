@@ -310,6 +310,43 @@ The notebook reports 8.5% a year, 6.1% volatility, Sharpe 1.37 and a −5.2% wor
 - **Watching it.** `GET /api/v1/blend/status` (weights, pending rebalances, positions per sleeve, drawdown), `GET /api/v1/blend/orders` (every order with the price it was sized from; after 3 months check that costs are at most 1.5 bp for ETFs and 7.5 bp for stocks), `POST /api/v1/blend/halt`.
 - **Backtest.** `cd backend; python ../scripts/blend_backtest.py` runs the same code over 2016 onward on Alpaca data (first run downloads ~25 minutes, cached in `data/cache/blend/`).
 
+## Market indicators and indicator strategies
+
+`backend/app/services/quant_engine/indicators.py` is a pandas/numpy indicator library: SMA/EMA, MACD,
+ADX with +DI/-DI, Supertrend, Donchian and Keltner channels, RSI, stochastic, Williams %R, CCI, ROC,
+ATR, Bollinger bands, OBV, MFI, Chaikin Money Flow, rolling VWAP and relative volume. Every indicator is
+causal (a value uses only bars up to that day), which the tests check. `indicators.features(df)` returns
+all of them as one DataFrame.
+
+**Live:** `indicator_signal.py` turns the ones the older factors don't use (highs, lows and volume) into one
+score from -1 to +1: 45% trend (ADX-gated +DI/-DI and Supertrend), 35% money flow (CMF, MFI, OBV slope) and
+20% oscillators read contrarian (stochastic, CCI; a dip against the trend counts half). The signal combiner
+gives it `INDICATOR_SIGNAL_WEIGHT` (default 12%) of the blend and scales the bias profile's other weights to
+fit; set it to 0 to trade exactly as before. Its parts are saved in each signal's components (`indicators`,
+`ind_adx`, `ind_cmf`, ...).
+
+**Backtests:** five daily strategies use the library, beside the older ones:
+
+| Strategy | Idea |
+|---|---|
+| `trend_adx_supertrend` | Supertrend up + ADX ≥ 20 + above the 200-day EMA; exit on a Supertrend flip or 3.5 ATR stop |
+| `donchian_breakout` | Close above the prior 55-day high on 1.2x volume with ADX rising; exit below the 20-day low or 2.5 ATR stop |
+| `rsi2_reversion` | RSI(2) < 10 flush (lower Bollinger band or MFI < 30) above the 200-day SMA; exit above the 5-day SMA, 10 days, or 3 ATR stop |
+| `macd_volume` | MACD cross up confirmed by CMF > 0 and OBV above its EMA; exit on a cross down with CMF < 0, or 3 ATR stop |
+| `indicator_ensemble` | The live indicator factor traded alone: score ≥ 0.30 to buy, ≤ -0.10 to exit |
+| `buy_and_hold` | Benchmark |
+
+Daily backtests now fill a signal seen at the close at the **next open**, charge 5 bp per side, and apply each
+strategy's ATR trailing stop and time stop; pass `{"fill": "close"}` in params for the old same-close fills.
+To compare them all on the same tickers and dates:
+
+```bash
+cd backend
+python ../scripts/compare_strategies.py                                   # 15 large caps + SPY, 2018 to today
+python ../scripts/compare_strategies.py --tickers AAPL,NVDA --start 2020-01-01
+python ../scripts/compare_strategies.py --synthetic 20                    # offline check on made-up prices
+```
+
 ## News, events and alerts
 
 Everything here uses built-in rules and keyless or existing data sources. There is no outside model.
