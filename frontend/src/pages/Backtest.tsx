@@ -87,6 +87,62 @@ const STRATEGIES = [
       'earns its 12% weight in the live signal (INDICATOR_SIGNAL_WEIGHT).',
   },
   {
+    value: 'calm_trend',
+    label: 'Trend — calm uptrend (live)',
+    intraday: false,
+    explain:
+      'Holds while the 50-day EMA is over the 200-day SMA and volatility (ATR%) is below its 1-year median. Exits on a trend break, a volatility spike or a 4 ATR stop. One of the five live strategies.',
+  },
+  {
+    value: 'obv_breakout',
+    label: 'Volume — OBV breakout (live)',
+    intraday: false,
+    explain:
+      'Buys when on-balance volume makes a new 50-day high and price is within 3% of its own, above the 200-day SMA. Exits below EMA20 with OBV weakening, or a 3 ATR stop. One of the five live strategies.',
+  },
+  {
+    value: 'absolute_momentum',
+    label: 'Momentum — 12-1 month (live)',
+    intraday: false,
+    explain:
+      'Holds while the return from 12 months to 1 month ago is positive and price is above the 200-day SMA. Exits at < -2% or 3% under the SMA, or a 4 ATR stop. One of the five live strategies.',
+  },
+  {
+    value: 'high_52w',
+    label: 'Momentum — 52-week high (live)',
+    intraday: false,
+    explain:
+      'Buys within 2% of the 52-week high with a positive 6-month return and money flowing in (CMF > 0). Exits below the 50-day SMA or a 3 ATR stop. One of the five live strategies.',
+  },
+  {
+    value: 'keltner_trend',
+    label: 'Trend — Keltner breakout (live)',
+    intraday: false,
+    explain:
+      'Buys a close over the upper Keltner band with ADX >= 25 and +DI > -DI. Exits below the EMA20 middle line or a 3 ATR stop. One of the five live strategies.',
+  },
+  {
+    value: 'strategy_vote',
+    label: 'Live strategies vote',
+    intraday: false,
+    explain:
+      'Trades the live strategies factor on its own: long while at least 2 of the five live strategies hold a position, flat when none do.',
+  },
+  {
+    value: 'squeeze_breakout',
+    label: 'Volatility — squeeze breakout',
+    intraday: false,
+    explain:
+      'Buys a close over the upper Bollinger band right after the band width hit a 6-month low, with CMF > 0. Exits below the middle band or a 2.5 ATR stop.',
+  },
+  {
+    value: 'trend_pullback',
+    label: 'Trend — pullback buy',
+    intraday: false,
+    explain:
+      'Buys the stochastic turning up through 20 inside a strong uptrend (ADX >= 20). Exits below the 50-day EMA or a 3 ATR stop.',
+  },
+  {
     value: 'regime_indicators',
     label: 'Regime adaptive + indicator filter',
     intraday: false,

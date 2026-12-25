@@ -32,7 +32,7 @@ DEFAULT_TICKERS = "AAPL,MSFT,GOOGL,AMZN,NVDA,META,JPM,XOM,JNJ,PG,HD,COST,UNH,CAT
 CURRENT = ["nlp_proxy", "sma_crossover", "regime_adaptive"]
 NEW = ["trend_adx_supertrend", "donchian_breakout", "rsi2_reversion", "macd_volume", "indicator_ensemble", "regime_indicators",
        "trend_pullback", "high_52w", "squeeze_breakout", "calm_trend", "absolute_momentum", "keltner_trend",
-       "obv_breakout"]
+       "obv_breakout", "strategy_vote"]
 
 
 def run(tickers, start, end, strategies, loader=None, cost_bps=engine.DEFAULT_COST_BPS):
