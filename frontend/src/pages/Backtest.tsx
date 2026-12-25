@@ -87,6 +87,14 @@ const STRATEGIES = [
       'earns its 12% weight in the live signal (INDICATOR_SIGNAL_WEIGHT).',
   },
   {
+    value: 'regime_indicators',
+    label: 'Regime adaptive + indicator filter',
+    intraday: false,
+    explain:
+      'The current regime-adaptive strategy, but it skips entries when the indicator factor scores below 0 and leaves ' +
+      'early when the score drops to -0.25. Compare it with plain regime-adaptive to see what the factor adds.',
+  },
+  {
     value: 'intraday_orb',
     label: 'Intraday ORB + VWAP (day trading)',
     intraday: true,

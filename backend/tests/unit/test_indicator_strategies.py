@@ -3,7 +3,17 @@ import pandas as pd
 import pytest
 
 from app.services.backtester import engine, synthetic
-from app.services.backtester.indicator_strategies import INDICATOR_STRATEGIES
+from app.services.backtester.indicator_strategies import INDICATOR_STRATEGIES, RegimeIndicatorStrategy
+from app.services.backtester.strategy import RegimeAdaptiveStrategy
+
+
+@pytest.fixture(autouse=True)
+def offline_bias(monkeypatch):
+    """regime strategies fetch SPY/VIX from Yahoo; use a date-only bias so tests stay offline and causal."""
+    def fake(index):
+        labels = np.array(["bull", "neutral", "bear"])
+        return pd.Series(labels[(index.month.values // 4) % 3], index=index)
+    monkeypatch.setattr(RegimeAdaptiveStrategy, "bias_series", staticmethod(fake))
 
 
 def _df(n=300):
@@ -73,3 +83,13 @@ def test_buy_and_hold_tracks_the_stock(universe):
     stock = df["close"].iloc[-1] / df["open"].iloc[1] - 1   # first close signals, next open fills
     assert r["total_trades"] == 1
     assert r["total_return"] == pytest.approx(0.95 * stock, abs=0.005)   # 95% invested
+
+
+def test_regime_indicator_filter_only_drops_or_shortens_trades(universe):
+    df = universe["S1"].drop(columns="regime")
+    base = RegimeAdaptiveStrategy().generate_signals(df).reindex(df.index).fillna(0)
+    filt = RegimeIndicatorStrategy().generate_signals(df)
+    assert (filt == 1).sum() > 0
+    assert set(filt.index[filt == 1]) <= set(base.index[base == 1])   # never a new entry
+    loose = RegimeIndicatorStrategy(veto=-2.0, exit_score=-2.0).generate_signals(df)
+    assert (loose == 1).sum() >= (filt == 1).sum()   # a looser filter keeps at least as many trades

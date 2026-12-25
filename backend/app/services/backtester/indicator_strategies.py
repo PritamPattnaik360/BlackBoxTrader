@@ -16,7 +16,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from app.services.backtester.strategy import BaseStrategy
+from app.services.backtester.strategy import BaseStrategy, RegimeAdaptiveStrategy
 from app.services.quant_engine import indicator_signal
 from app.services.quant_engine import indicators as ind
 
@@ -163,6 +163,38 @@ class IndicatorEnsembleStrategy(BaseStrategy):
         return _signals(df.index, buy, sell)
 
 
+class RegimeIndicatorStrategy(RegimeAdaptiveStrategy):
+    """
+    The current regime_adaptive strategy with the live indicator factor as a filter.
+
+    Takes regime_adaptive's entries only when the indicator score is at least `veto`
+    (trend and money flow are not against the trade), and leaves early when the score
+    falls to `exit_score` or below. Everything else (bias switching, its stops) is unchanged.
+    Shows whether adding the factor to the live blend helps what the bot already does.
+    """
+
+    atr_stop_mult = None
+    max_hold = None
+
+    def __init__(self, veto: float = 0.0, exit_score: float = -0.25, **kwargs):
+        super().__init__(**kwargs)
+        self.veto, self.exit_score = veto, exit_score
+
+    def generate_signals(self, df: pd.DataFrame) -> pd.Series:
+        base = super().generate_signals(df).reindex(df.index).fillna(0).astype(int).values
+        score = indicator_signal.score_frame(df)["score"].values
+        out = np.zeros(len(base), dtype=int)
+        pos = False
+        for i, s in enumerate(base):
+            sc = score[i]
+            if not pos:
+                if s == 1 and not np.isnan(sc) and sc >= self.veto:
+                    out[i], pos = 1, True
+            elif s == -1 or (not np.isnan(sc) and sc <= self.exit_score):
+                out[i], pos = -1, False
+        return pd.Series(out, index=df.index)
+
+
 INDICATOR_STRATEGIES = {
     "buy_and_hold": BuyAndHoldStrategy,
     "trend_adx_supertrend": TrendADXSupertrendStrategy,
@@ -170,4 +202,5 @@ INDICATOR_STRATEGIES = {
     "rsi2_reversion": RSI2ReversionStrategy,
     "macd_volume": MACDVolumeStrategy,
     "indicator_ensemble": IndicatorEnsembleStrategy,
+    "regime_indicators": RegimeIndicatorStrategy,
 }
