@@ -1,7 +1,7 @@
 {
   "avoid_hours": [],
   "day": {
-    "min_intraday_score": 0.45,
+    "min_intraday_score": 0.5,
     "reward_risk": 1.2,
     "stop_atr": 0.6
   },
@@ -304,18 +304,66 @@
         "lower-scored longs avg $-60, higher-scored $-74 (split at score 0.74) -> the bar isn't filtering out losers; lower it to 0.45",
         "pattern review: avoid entry hours none (was [10]; 39 trades)"
       ]
+    },
+    {
+      "date": "2026-12-21",
+      "report": [
+        "weights bull/daily: 0 samples over 0d (need 60 over 3d) - unchanged",
+        "weights bull/intraday: 36 samples over 1d (need 60 over 3d) - unchanged",
+        "weights neutral/daily: n=331 over 9d - nlp IC +0.005 t=+0.1 (not significant/consistent), momentum IC -0.086 t=-1.2 (not significant/consistent), technical IC -0.014 t=-0.2 (not significant/consistent), trendlines IC +0.094 t=+1.3 (not significant/consistent) - no meaningful change",
+        "weights neutral/intraday: n=2695 over 12d - intraday IC +0.077 t=+2.6, nlp IC -0.059 t=-2.0, momentum IC +0.044 t=+1.2 (not significant/consistent), technical IC -0.010 t=-0.1 (not significant/consistent), trendlines IC -0.028 t=-0.7 (not significant/consistent) - intraday 0.33->0.35, nlp 0.11->0.11, technical 0.18->0.18",
+        "weights bear/daily: n=316 over 12d - nlp IC -0.009 t=-0.1 (not significant/consistent), trendlines IC +0.213 t=+3.2, technical IC +0.051 t=+1.6, momentum IC -0.021 t=-0.3 (not significant/consistent) - momentum 0.23->0.22, nlp 0.19->0.19, trendlines 0.20->0.22",
+        "weights bear/intraday: n=2616 over 12d - intraday IC -0.019 t=-0.4 (not significant/consistent), nlp IC -0.067 t=-1.9, trendlines IC +0.042 t=+0.6 (not significant/consistent), technical IC +0.003 t=+0.1 (not significant/consistent), momentum IC -0.053 t=-1.4 (not significant/consistent) - no meaningful change",
+        "lower-scored longs avg $-60, higher-scored $-55 (split at score 0.74) -> require intraday score >= 0.5"
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "report": [
+        "weights bull/daily: 0 samples over 0d (need 60 over 3d) - unchanged",
+        "weights bull/intraday: 36 samples over 1d (need 60 over 3d) - unchanged",
+        "weights neutral/daily: n=365 over 10d - nlp IC -0.005 t=-0.1 (not significant/consistent), momentum IC -0.070 t=-1.1 (not significant/consistent), technical IC -0.031 t=-0.4 (not significant/consistent), trendlines IC +0.066 t=+1.0 (not significant/consistent) - no meaningful change",
+        "weights neutral/intraday: n=2982 over 13d - intraday IC +0.079 t=+3.0, nlp IC -0.068 t=-2.4, momentum IC +0.035 t=+1.0 (not significant/consistent), technical IC +0.003 t=+0.0 (not significant/consistent), trendlines IC -0.017 t=-0.5 (not significant/consistent) - intraday 0.35->0.36, nlp 0.11->0.10",
+        "weights bear/daily: n=316 over 12d - nlp IC -0.009 t=-0.1 (not significant/consistent), trendlines IC +0.213 t=+3.2, technical IC +0.051 t=+1.6, momentum IC -0.021 t=-0.3 (not significant/consistent) - momentum 0.22->0.21, nlp 0.19->0.18, trendlines 0.22->0.24",
+        "weights bear/intraday: n=2616 over 12d - intraday IC -0.019 t=-0.4 (not significant/consistent), nlp IC -0.067 t=-1.9, trendlines IC +0.042 t=+0.6 (not significant/consistent), technical IC +0.003 t=+0.1 (not significant/consistent), momentum IC -0.053 t=-1.4 (not significant/consistent) - no meaningful change",
+        "day-trade parameters unchanged"
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "report": [
+        "weights bull/daily: 0 samples over 0d (need 60 over 3d) - unchanged",
+        "weights bull/intraday: 148 samples over 2d (need 60 over 3d) - unchanged",
+        "weights neutral/daily: n=365 over 10d - nlp IC -0.012 t=-0.1 (not significant/consistent), momentum IC -0.066 t=-1.0 (not significant/consistent), technical IC -0.025 t=-0.3 (not significant/consistent), trendlines IC +0.075 t=+1.1 (not significant/consistent) - no meaningful change",
+        "weights neutral/intraday: n=3131 over 14d - intraday IC +0.062 t=+2.0, nlp IC -0.059 t=-2.1, momentum IC +0.039 t=+1.2 (not significant/consistent), mean_reversion IC +0.023 t=+0.8 (not significant/consistent), technical IC +0.006 t=+0.1 (not significant/consistent), trendlines IC -0.020 t=-0.6 (not significant/consistent) - intraday 0.36->0.38, nlp 0.10->0.09",
+        "weights bear/daily: n=290 over 11d - nlp IC +0.035 t=+0.6 (not significant/consistent), trendlines IC +0.245 t=+3.9, technical IC +0.041 t=+1.2 (not significant/consistent), momentum IC -0.028 t=-0.4 (not significant/consistent) - momentum 0.21->0.20, nlp 0.18->0.17, trendlines 0.24->0.27",
+        "weights bear/intraday: n=2343 over 11d - intraday IC -0.006 t=-0.1 (not significant/consistent), nlp IC -0.077 t=-2.1, trendlines IC +0.039 t=+0.5 (not significant/consistent), technical IC -0.003 t=-0.1 (not significant/consistent), momentum IC -0.065 t=-1.6 (not significant/consistent) - no meaningful change",
+        "day-trade parameters unchanged"
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "report": [
+        "weights bull/daily: 0 samples over 0d (need 60 over 3d) - unchanged",
+        "weights bull/intraday: n=406 over 3d - nothing measurable - no meaningful change",
+        "weights neutral/daily: n=427 over 12d - nlp IC -0.006 t=-0.1 (not significant/consistent), momentum IC -0.072 t=-1.2 (not significant/consistent), technical IC -0.028 t=-0.4 (not significant/consistent), trendlines IC +0.066 t=+1.2 (not significant/consistent) - no meaningful change",
+        "weights neutral/intraday: n=3128 over 14d - intraday IC +0.062 t=+2.1, nlp IC -0.058 t=-2.1, momentum IC +0.039 t=+1.2 (not significant/consistent), mean_reversion IC +0.023 t=+0.8 (not significant/consistent), technical IC +0.006 t=+0.1 (not significant/consistent), trendlines IC -0.020 t=-0.6 (not significant/consistent) - intraday 0.38->0.39",
+        "weights bear/daily: n=253 over 10d - nlp IC -0.006 t=-0.1 (not significant/consistent), trendlines IC +0.274 t=+3.9, technical IC +0.073 t=+2.2, momentum IC -0.036 t=-0.5 (not significant/consistent) - momentum 0.20->0.18, nlp 0.17->0.16, trendlines 0.27->0.29",
+        "weights bear/intraday: n=2034 over 10d - intraday IC +0.016 t=+0.3 (not significant/consistent), nlp IC -0.090 t=-2.4, trendlines IC +0.035 t=+0.4 (not significant/consistent), technical IC +0.006 t=+0.1 (not significant/consistent), momentum IC -0.072 t=-1.6 - no meaningful change",
+        "day-trade parameters unchanged"
+      ]
     }
   ],
-  "updated": "2026-12-18T21:34:29.628786+00:00",
+  "updated": "2026-12-24T21:34:25.060881+00:00",
   "version": 1,
   "weights": {
     "bear": {
       "daily": {
         "mean_reversion": 0.3,
-        "momentum": 0.2278,
-        "nlp": 0.1945,
-        "technical": 0.0731,
-        "trendlines": 0.2046
+        "momentum": 0.1834,
+        "nlp": 0.1567,
+        "technical": 0.0717,
+        "trendlines": 0.2883
       },
       "intraday": {
         "intraday": 0.4715,
@@ -352,12 +400,12 @@
         "trendlines": 0.176
       },
       "intraday": {
-        "intraday": 0.3254,
-        "mean_reversion": 0.09,
-        "momentum": 0.15,
-        "nlp": 0.1147,
-        "technical": 0.1844,
-        "trendlines": 0.1355
+        "intraday": 0.3948,
+        "mean_reversion": 0.0864,
+        "momentum": 0.1388,
+        "nlp": 0.0879,
+        "technical": 0.1667,
+        "trendlines": 0.1254
       }
     }
   }
