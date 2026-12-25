@@ -54,6 +54,15 @@ jobs:
         run: |
           echo "## Strategy comparison (next-open fills, 5 bp per side)" >> "$GITHUB_STEP_SUMMARY"
           for f in data/cache/compare/*.md; do [ -f "$f" ] && { cat "$f"; echo; } >> "$GITHUB_STEP_SUMMARY"; done
+      - name: Results as annotations
+        # also posts each table as a notice on the check run, so it can be read from the PR's Checks tab and the API
+        if: always()
+        run: |
+          for f in data/cache/compare/*.md; do
+            [ -f "$f" ] || continue
+            body=$(sed -e 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')
+            echo "::notice title=$(basename "$f" .md)::$body"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
