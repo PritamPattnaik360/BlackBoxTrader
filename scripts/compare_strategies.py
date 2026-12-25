@@ -30,7 +30,7 @@ OUT = ROOT / "data" / "cache" / "compare"
 DEFAULT_TICKERS = "AAPL,MSFT,GOOGL,AMZN,NVDA,META,JPM,XOM,JNJ,PG,HD,COST,UNH,CAT,SPY"
 
 CURRENT = ["nlp_proxy", "sma_crossover", "regime_adaptive"]
-NEW = ["trend_adx_supertrend", "donchian_breakout", "rsi2_reversion", "macd_volume", "indicator_ensemble"]
+NEW = ["trend_adx_supertrend", "donchian_breakout", "rsi2_reversion", "macd_volume", "indicator_ensemble", "regime_indicators"]
 
 
 def run(tickers, start, end, strategies, loader=None, cost_bps=engine.DEFAULT_COST_BPS):
@@ -94,7 +94,7 @@ def main():
                     for i in range(args.synthetic)}
         tickers, loader = list(universe), synthetic.loader_for(universe)
         start, end = "2016-06-01", "2024-12-31"
-        strategies = [s for s in CURRENT if s != "regime_adaptive"] + NEW   # regime_adaptive needs real SPY/VIX
+        strategies = [s for s in CURRENT + NEW if s not in ("regime_adaptive", "regime_indicators")]   # these need real SPY/VIX
         label = f"synthetic x{args.synthetic} (seed {args.seed})"
     else:
         tickers, loader = [t.strip().upper() for t in args.tickers.split(",") if t.strip()], None
