@@ -1,0 +1,66 @@
+# Walk-forward test of the portfolio strategies (scripts/walk_forward_lab.py) on real Yahoo Finance
+# prices, plus the study of the bot's own collected signals (scripts/collected_signal_study.py).
+# Read-only: no secrets, no broker access, no orders.
+name: Walk-forward lab
+
+on:
+  push:
+    branches: ["claude/ten-strategies"]
+    paths:
+      - "backend/app/services/backtester/walk_forward.py"
+      - "backend/app/services/backtester/portfolio_strategies.py"
+      - "scripts/walk_forward_lab.py"
+      - "scripts/collected_signal_study.py"
+      - ".github/workflows/walk-forward-lab.yml"
+  pull_request:
+    paths:
+      - "backend/app/services/backtester/walk_forward.py"
+      - "backend/app/services/backtester/portfolio_strategies.py"
+      - "scripts/walk_forward_lab.py"
+      - "scripts/collected_signal_study.py"
+      - ".github/workflows/walk-forward-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install --quiet pandas numpy yfinance pyarrow pytest
+      - name: Unit tests (walk-forward harness + strategies, no look-ahead)
+        working-directory: backend
+        run: python -m pytest --noconftest -q tests/unit/test_walk_forward.py
+      - name: Walk-forward on real prices
+        working-directory: backend
+        run: set -o pipefail; python ../scripts/walk_forward_lab.py | tee ../walk_forward.txt
+      - name: Collected-signal study
+        run: set -o pipefail; python scripts/collected_signal_study.py | tee -a walk_forward.txt
+      - name: Summary
+        if: always()
+        run: |
+          echo "## Walk-forward lab" >> "$GITHUB_STEP_SUMMARY"
+          for f in data/cache/walk_forward/*.md; do [ -f "$f" ] && { cat "$f"; echo; } >> "$GITHUB_STEP_SUMMARY"; done
+      - name: Results as annotations
+        # each table also becomes a notice on the check run, readable from the PR's Checks tab and the API
+        if: always()
+        run: |
+          for f in data/cache/walk_forward/*.md; do
+            [ -f "$f" ] || continue
+            body=$(sed -e 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')
+            echo "::notice title=$(basename "$f" .md)::$body"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walk-forward-lab
+          path: |
+            data/cache/walk_forward/
+            walk_forward.txt
