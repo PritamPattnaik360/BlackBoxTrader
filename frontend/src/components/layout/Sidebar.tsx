@@ -1,8 +1,9 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, TrendingUp, BookOpen, Zap, FlaskConical, Settings, Timer } from 'lucide-react'
+import { LayoutDashboard, TrendingUp, BookOpen, Zap, FlaskConical, Settings, Timer, Trophy } from 'lucide-react'
 
 const links = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/strategies', label: 'Strategies', icon: Trophy },
   { to: '/portfolio', label: 'Portfolio', icon: TrendingUp },
   { to: '/orders', label: 'Orders', icon: BookOpen },
   { to: '/day-trading', label: 'Day Trading', icon: Timer },

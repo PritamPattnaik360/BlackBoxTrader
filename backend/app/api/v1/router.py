@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1 import portfolio, orders, signals, watchlist, market_data, backtest, analytics, settings, adaptive, advisor, strategy, day_trading, trading_config, news, blend
+from app.api.v1 import portfolio, orders, signals, watchlist, market_data, backtest, analytics, settings, adaptive, advisor, strategy, day_trading, trading_config, news, blend, progress
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(portfolio.router)
@@ -17,3 +17,4 @@ router.include_router(day_trading.router)
 router.include_router(trading_config.router)
 router.include_router(news.router)
 router.include_router(blend.router)
+router.include_router(progress.router)
