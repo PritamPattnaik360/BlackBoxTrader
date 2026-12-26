@@ -64,3 +64,4 @@ data/blend_orders.jsonl
 # Shadow-test backtest output (regenerate with: python ../scripts/shadow.py backtest)
 data/shadow/backtest*.json
 data/shadow/*.parquet
+data/shadow/forward_report.json
