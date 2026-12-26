@@ -6,6 +6,7 @@ import { useTradingStore } from '../store/tradingStore'
 import MarketBiasPanel from '../components/strategy/MarketBiasPanel'
 import MarketNewsPanel from '../components/strategy/MarketNewsPanel'
 import DayTradeJournal from '../components/strategy/DayTradeJournal'
+import StrategySummaryStrip from '../components/progress/StrategySummaryStrip'
 import { TrendingUp, DollarSign, Activity, Info } from 'lucide-react'
 import dayjs from 'dayjs'
 
@@ -56,6 +57,8 @@ export default function Dashboard() {
           When <strong className="text-gray-300">Autopilot</strong> is on, BUY signals that clear the current threshold open <strong className="text-gray-300">day trades</strong> (stop + take-profit, closed by 15:50 ET) and are logged in the Day-Trade Journal.
         </ExplainBox>
       </div>
+
+      <StrategySummaryStrip />
 
       {/* Portfolio error banner */}
       {portfolioError && (
