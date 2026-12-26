@@ -321,8 +321,8 @@ all of them as one DataFrame.
 **Live:** `indicator_signal.py` turns the ones the older factors don't use (highs, lows and volume) into one
 score from -1 to +1: 45% trend (ADX-gated +DI/-DI and Supertrend), 35% money flow (CMF, MFI, OBV slope) and
 20% oscillators read contrarian (stochastic, CCI; a dip against the trend counts half). The signal combiner
-gives it `INDICATOR_SIGNAL_WEIGHT` (default 12%) of the blend and scales the bias profile's other weights to
-fit; set it to 0 to trade exactly as before. Its parts are saved in each signal's components (`indicators`,
+gives it `INDICATOR_SIGNAL_WEIGHT` of the blend and scales the bias profile's other weights to
+fit. It is **off by default (0)** until it passes an out-of-sample test; 0.12 was the first proposed share. Its parts are saved in each signal's components (`indicators`,
 `ind_adx`, `ind_cmf`, ...).
 
 **Backtests:** these daily strategies use the library, beside the older ones:
@@ -349,8 +349,8 @@ fit; set it to 0 to trade exactly as before. Its parts are saved in each signal'
 `calm_trend,obv_breakout,absolute_momentum,high_52w,keltner_trend`, the five that were profitable in all three
 real-price backtests: 2018 to today and the 2022 bear market on the default 15 tickers, and 2018 to today on 15
 other stocks) over each stock's daily history, with their stops, and each votes on the latest bar: fresh entry
-+1, holding +0.5, flat 0, fresh exit -1. The average gets `STRATEGY_SIGNAL_WEIGHT` (default 15%) of the blend;
-0 turns it off. The votes are saved in each signal's components (`strategies`, `strategy_votes`). It only changes
++1, holding +0.5, flat 0, fresh exit -1. The average gets `STRATEGY_SIGNAL_WEIGHT` of the blend, **off by
+default (0)**: the five were chosen on the same backtests that judged them, so those results flatter them. The votes are saved in each signal's components (`strategies`, `strategy_votes`). It only changes
 the score: order sizing, stops and paper/live mode stay as configured. With `DAY_TRADE_ONLY=true` (the default)
 positions still close the same day, so these multi-day strategies only shift which stocks the bot buys.
 

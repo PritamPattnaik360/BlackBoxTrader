@@ -91,12 +91,15 @@ class Settings(BaseSettings):
     # (Chaikin Money Flow, MFI, OBV) and stochastic/CCI from daily OHLCV. This share of the blend
     # goes to it and the profile's other weights scale down to fit. 0 turns it off.
     # Judge it with the `indicator_ensemble` backtest strategy (scripts/compare_strategies.py).
-    indicator_signal_weight: float = 0.12
+    # Off by default until it passes an out-of-sample test (see docs/walk_forward_lab.md).
+    indicator_signal_weight: float = 0.0
     # Live strategies factor (quant_engine.strategy_signals): the daily strategies listed in
     # live_strategies vote on each stock's latest bar (fresh entry +1, holding +0.5, flat 0,
     # fresh exit -1) and the average gets this share of the blend. 0 turns it off.
     # Chosen because each was profitable on real prices in every backtest window (see the PR).
-    strategy_signal_weight: float = 0.15
+    # Off by default: the five were picked on the same backtests that judged them, so their
+    # results are optimistic. Turn on only after a walk-forward or shadow record supports it.
+    strategy_signal_weight: float = 0.0
     live_strategies: str = "calm_trend,obv_breakout,absolute_momentum,high_52w,keltner_trend"
 
     # Nightly self-learning (component weights + day-trade stop/target tuning).
