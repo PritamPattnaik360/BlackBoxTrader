@@ -18,6 +18,12 @@ The strategies are fixed in advance from the literature, not tuned on our data:
 All are long only, 5% of the account a stock (100% for SPY), rest in cash, 5 bps a side on turnover.
 Universe: the replay's stock list (today's members, so history has survivorship bias; the live record doesn't).
 
+Added Dec 25, 2026: the 13 portfolio strategies that passed the walk-forward lab
+(docs/walk_forward_results.md), each with the setting the lab chose from the years before 2026
+(WF_PARAMS, fixed here, not re-tuned). They trade their own universes (index, sector and
+asset-class ETFs, or 2005's largest stocks) with the weights in backtester/portfolio_strategies.py.
+Their history is the lab's walk-forward record, so `backtest` covers only the five above.
+
     cd backend
     python ../scripts/shadow.py backtest [--sp500-only]   # history, 2021 -> now, judged like every other rule
     python ../scripts/shadow.py run          # once each weekday evening (pm2 cron), safe to repeat
@@ -54,6 +60,23 @@ TOP_N = 20
 HOLD_DRIFT = 20
 STRATEGIES = ["spy_hold", "spy_trend200", "weekly_reversal", "momentum_12_1", "shock_drift"]
 ETFS = {"SPY", "QQQ"}
+# Walk-forward passers, with the settings the lab picked on 2005-2025 ("Settings in use now").
+WF_PARAMS = {
+    "vol_target":           {"target_vol": 0.15},
+    "asset_class_momentum": {"top_k": 3, "lookback_months": 6},
+    "low_volatility":       {"top_k": 10, "vol_days": 126},
+    "trend_switch":         {"sma_days": 150},
+    "near_52w_high":        {"top_k": 10},
+    "trend_risk_parity":    {"sma_days": 200, "vol_days": 60},
+    "breadth_timing":       {"min_breadth": 0.5},
+    "low_vol_trend":        {"top_k": 10, "vol_days": 126},
+    "ibs_reversion":        {"entry_ibs": 0.1},
+    "sector_momentum":      {"top_k": 4, "lookback_months": 12},
+    "bond_gold_trend":      {"sma_days": 150},
+    "xs_momentum":          {"top_k": 10, "lookback_months": 6},
+    "dual_momentum":        {"lookback_months": 6},
+}
+LIVE_STRATEGIES = STRATEGIES + list(WF_PARAMS)
 
 
 # ---------------------------------------------------------------- data
@@ -92,12 +115,19 @@ def _headers() -> dict:
     return {"APCA-API-KEY-ID": settings.alpaca_api_key, "APCA-API-SECRET-KEY": settings.alpaca_secret_key}
 
 
-def recent_panel(days: int = 430) -> dict[str, pd.DataFrame]:
-    """The last ~290 sessions of adjusted daily bars for the universe, fetched fresh each run (so a
-    split adjusts the whole window at once). Ends 20 minutes ago: the free data plan refuses newer SIP data."""
+def wf_tickers() -> list[str]:
+    from app.services.backtester import portfolio_strategies as ps
+    return sorted(set(ps.ETF_UNIVERSE + ps.STOCKS_2005 + ["SPY"]))
+
+
+def recent_panel(days: int = 560) -> dict[str, pd.DataFrame]:
+    """The last ~385 sessions of adjusted daily bars for the universe plus the walk-forward strategies'
+    ETFs and stocks, fetched fresh each run (so a split adjusts the whole window at once). The longest
+    look-back is 12 months plus a 200-day average. Ends 20 minutes ago: the free data plan refuses
+    newer SIP data."""
     end = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(minutes=20)).isoformat()
     start = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=days)).isoformat()
-    names = universe()
+    names = sorted(set(universe()) | set(wf_tickers()))
     rows = []
     for i in range(0, len(names), 100):
         token = None
@@ -151,7 +181,9 @@ class Signals:
         self.sessions = list(P["close"].index)
         self.pos = {d: i for i, d in enumerate(self.sessions)}
         close, vol = P["close"], P["volume"]
-        stocks = [c for c in close.columns if c not in ETFS]
+        # the replay's stocks only: the panel also holds the walk-forward strategies' ETFs (TLT, GLD...)
+        own = set(universe())
+        stocks = [c for c in close.columns if c in own and c not in ETFS]
         self.stocks = stocks
         self.spy = close["SPY"]
         self.sma200 = self.spy.rolling(200).mean()
@@ -206,6 +238,27 @@ class Signals:
             ev = ev.sort_values(["day", "size"], ascending=[False, False]).drop_duplicates("ticker")
             return {t: SLOT for t in ev.ticker.head(TOP_N)}
         raise ValueError(name)
+
+
+def wf_targets(P: dict[str, pd.DataFrame], days: list[date], next_after_last: date) -> dict[tuple[date, str], dict]:
+    """Target weights of the walk-forward strategies at each close in `days`.
+
+    The next session is appended as an empty row first: month_end_mask() treats the newest bar as
+    a month end (nothing follows it), which would make the monthly strategies rebalance every day.
+    With the real next date there, a bar is a month end only when it truly is."""
+    from app.services.backtester import portfolio_strategies as ps
+    idx = pd.DatetimeIndex(pd.to_datetime(list(P["close"].index)))
+    nxt = pd.Timestamp(next_after_last)
+    full = idx.append(pd.DatetimeIndex([nxt])) if nxt > idx[-1] else idx
+    panel = {k: P[k].set_axis(idx).reindex(full) for k in ("open", "high", "low", "close", "volume")}
+    panel["aux"] = panel["close"][["SPY"]]
+    out = {}
+    for name, params in WF_PARAMS.items():
+        w = getattr(ps, name)(panel, **params)
+        for d in days:
+            row = w.loc[pd.Timestamp(d)]
+            out[(d, name)] = {t: round(float(v), 6) for t, v in row.items() if np.isfinite(v) and v > 1e-9}
+    return out
 
 
 def day_return(P: dict[str, pd.DataFrame], d: date, prev: date, w_old: dict, w_new: dict) -> tuple[float, float]:
@@ -306,9 +359,10 @@ def run() -> None:
 
     # 1. decisions for any session close not yet recorded (normally just today's). Past ones are late.
     todo = [last] if first_run else [d for d in sessions if d.isoformat() > max(a for a, _ in have)]
+    wf = wf_targets(P, todo, nxt) if todo else {}
     for d in todo:
-        for name in STRATEGIES:
-            w = sig.targets(name, d)
+        for name in LIVE_STRATEGIES:
+            w = wf[(d, name)] if name in WF_PARAMS else sig.targets(name, d)
             con.execute("insert or ignore into targets values (?,?,?,?,?)",
                         (d.isoformat(), name, json.dumps(w), now, int(d != last or last != today)))
             have[(d.isoformat(), name)] = w
@@ -318,7 +372,7 @@ def run() -> None:
         d, prev, prev2 = sessions[i], sessions[i - 1], sessions[i - 2]
         if d.isoformat() in scored:
             continue
-        for name in STRATEGIES:
+        for name in LIVE_STRATEGIES:
             w_new, w_old = have.get((prev.isoformat(), name)), have.get((prev2.isoformat(), name))
             if w_new is None:
                 continue
@@ -336,9 +390,9 @@ def run() -> None:
         print(f"bot account history unavailable: {e}")
     con.commit()
     print(f"{now}: decisions for {', '.join(d.isoformat() for d in todo) or 'nothing new'}; next session {nxt}")
-    for name in STRATEGIES:
+    for name in LIVE_STRATEGIES:
         w = have.get((last.isoformat(), name), {})
-        print(f"  {name:16s} {len(w):2d} positions  {', '.join(sorted(w)[:8])}{' ...' if len(w) > 8 else ''}")
+        print(f"  {name:20s} {len(w):2d} positions  {', '.join(sorted(w)[:8])}{' ...' if len(w) > 8 else ''}")
     report(con)
 
 
@@ -350,9 +404,9 @@ def report(con: sqlite3.Connection | None = None) -> None:
         return
     wide = df.pivot(index="day", columns="strategy", values="ret").sort_index()
     print(f"\nFORWARD RECORD {wide.index[0]} to {wide.index[-1]} ({len(wide)} sessions)")
-    print(f"  {'strategy':16s} {'total':>8s} {'bps/day':>8s} {'best day':>9s} {'worst day':>10s} {'days up':>8s}")
+    print(f"  {'strategy':20s} {'total':>8s} {'bps/day':>8s} {'best day':>9s} {'worst day':>10s} {'days up':>8s}")
     rows = {}
-    for name in STRATEGIES + ["bot"]:
+    for name in LIVE_STRATEGIES + ["bot"]:
         if name not in wide:
             continue
         s = wide[name].dropna()
@@ -362,7 +416,7 @@ def report(con: sqlite3.Connection | None = None) -> None:
                           up=round(float((s > 0).mean()), 2))
         r = rows[name]
         label = "bot (real account)" if name == "bot" else name
-        print(f"  {label:18s} {r['total_pct']:+7.2f}% {r['mean_bps']:+8.1f} {r['best_pct']:+8.2f}% {r['worst_pct']:+9.2f}% {r['up']:7.0%}")
+        print(f"  {label:20s} {r['total_pct']:+7.2f}%{r['mean_bps']:+8.1f} {r['best_pct']:+8.2f}% {r['worst_pct']:+9.2f}% {r['up']:7.0%}")
     if len(wide) < 60:
         print(f"  ({len(wide)} sessions is far too few to tell skill from luck; judge after 6+ months)")
     (SHADOW / "forward_report.json").write_text(json.dumps(rows, indent=2))
