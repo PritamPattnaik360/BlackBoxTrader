@@ -58,3 +58,18 @@ lower Sharpe than the no-skill portfolio of its universe, so none was added to t
   less return a year.
 - All ten passing shows how low the lab's rule is in a long bull market: it asks whether a strategy made
   money, not whether it was worth the trouble. Compare against the no-skill portfolio as well.
+
+## Second check: 1996-2004, years never used before
+
+Rules written and committed before the run (Dec 26, 2026). `cd backend; python ../scripts/round_two_early.py`
+
+The lab's data starts in 2003 and its scoring in 2005, so 1996-2004 is fresh. It includes the late-1990s boom and the
+2000-2002 crash. Index mutual funds stand in for the ETFs: VFINX (SPY), VWIGX (EFA), VEIEX (EEM), VFITX (IEF),
+VUSTX (TLT), VGSIX (VNQ, from mid-1996). There is no usable gold or commodity fund, so those assets are left out.
+
+- Only the seven asset-class strategies. The stock list was chosen by 2005 size, so using it earlier would
+  pick stocks by their future.
+- Settings are frozen at the ones each strategy uses now. Fills are at the next day's fund price, 5 bp a side.
+- **Works** means a higher Sharpe than 60/40 VFINX/VFITX over the same days, with a smaller worst drop.
+- With seven tries, one success could be luck. A strategy counts as confirmed only if it also met the
+  "improvement" bar in 2011-2026, which none did, so the most this can show is which ones deserve watching.
