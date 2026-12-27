@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     # Day-trade-only mode (default): autonomous BUYs are only opened as intraday
     # trades — tight stop, same-day take-profit, flattened before the close — and
     # never held overnight. Set DAY_TRADE_ONLY=false to also allow multi-day swing positions.
+    entries_paused: bool = False         # autopilot opens nothing new; exits, stops and the risk guard keep working
     day_trade_only: bool = True
 
     # Hard entry gates for day trades, applied in the executor so neither the bias

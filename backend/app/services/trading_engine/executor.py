@@ -263,6 +263,10 @@ async def execute_signal(
         result.update(action="skip", reason=f"Circuit breaker tripped ({reason}) — no new entries")
         return result
 
+    if settings.entries_paused and not _closes_position(signal.direction, held):
+        result.update(action="skip", reason="New entries are paused (Settings page)")
+        return result
+
     covering_short = (held is not None and held.get("option_type") is None
                       and held.get("qty", 0) < 0 and signal.direction == "BUY")
 

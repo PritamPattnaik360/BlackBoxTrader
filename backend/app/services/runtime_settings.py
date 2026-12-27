@@ -25,6 +25,9 @@ OVERRIDES_PATH = Path(__file__).parents[3] / "data" / "runtime_settings.json"
 # key -> spec.  type: bool | float | int | time.  `requires_confirm`: needs explicit confirmation.
 FIELDS: dict[str, dict] = {
     # ── Day-trade entries ─────────────────────────────────────────────────────
+    "entries_paused": dict(group="entries", label="Pause new entries", type="bool",
+        help="The autopilot opens no new positions. Exits, stops, the end-of-day close and the risk guard keep working, "
+             "and signals are still recorded. Safer than turning the autopilot off, which also stops automatic exits."),
     "day_trade_only": dict(group="entries", label="Day-trade-only mode", type="bool",
         help="Autopilot only opens same-day trades — no overnight/swing entries. Turn off to also allow multi-day positions."),
     "day_trade_min_score": dict(group="entries", label="Minimum composite score", type="float", min=0.10, max=0.90, step=0.01,

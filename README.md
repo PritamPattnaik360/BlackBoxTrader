@@ -22,7 +22,7 @@ methods that can be checked.
 |---|---|
 | **What it is** | Full-stack trading system: FastAPI backend, React dashboard, Alpaca brokerage integration, scheduled jobs, research scripts |
 | **Built** | June to December 2026, about 80 commits, by one developer |
-| **Size** | ~16,000 lines of Python service code (144 modules), ~3,800 lines of research scripts, ~5,200 lines of TypeScript, 468 unit tests |
+| **Size** | ~16,000 lines of Python service code (144 modules), ~3,800 lines of research scripts, ~5,200 lines of TypeScript, 475 unit tests |
 | **Runs** | 24/7 on a home PC under PM2: trading bot, dashboard, and a nightly shadow-test job |
 | **Money** | Paper (simulated) accounts only. Live trading requires typing `CONFIRM` and a config change |
 | **Stack** | Python 3.13, FastAPI, SQLAlchemy (async), SQLite, APScheduler, pandas/NumPy, PyTorch (one research script), React 18 + TypeScript, Tailwind, TanStack Query, Recharts |
@@ -308,7 +308,7 @@ backend/app/
     blend/           the three-sleeve portfolio, ported from the notebook
     progress.py      every method's record for the Strategies page
   tasks/             scheduled jobs (scan, flatten, risk guard, reconcile)
-backend/tests/unit/  468 tests
+backend/tests/unit/  475 tests
 frontend/src/        React + TypeScript dashboard (pages, components, API clients)
 scripts/             research and operations (replay, walk-forward, shadow, news model, data download)
 notebooks/           the research notebook behind the blend
