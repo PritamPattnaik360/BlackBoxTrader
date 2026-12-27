@@ -58,3 +58,5 @@ lower Sharpe than the no-skill portfolio of its universe, so none was added to t
   less return a year.
 - All ten passing shows how low the lab's rule is in a long bull market: it asks whether a strategy made
   money, not whether it was worth the trouble. Compare against the no-skill portfolio as well.
+
+Both were added to the nightly shadow ledger on Dec 26, 2026 (first decisions: the Dec 28 close).

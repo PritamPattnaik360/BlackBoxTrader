@@ -5,7 +5,7 @@
 It scans US stocks, scores them with technical, statistical and news signals, and trades on its own through
 the Alpaca brokerage API, with paper money by default. Around the trading engine sits a research setup:
 five years of minute-level market data, a replay engine, walk-forward tests, and a live "shadow" ledger
-that records 18 other strategies every evening without placing orders. A React dashboard shows every
+that records 20 other strategies every evening without placing orders. A React dashboard shows every
 method's record against the S&P 500.
 
 The most important result is a negative one. Measured honestly, the bot's own day-trading signal has no
@@ -60,7 +60,7 @@ methods that can be checked.
   - Pass rules were written down before the first run on real prices.
   - Tests check that no strategy can see future bars.
 - **Shadow ledger:**
-  - Every evening, 18 strategies record what they would hold. Decisions are written once and never
+  - Every evening, 20 strategies record what they would hold. Decisions are written once and never
     recomputed, so the forward record can't be flattered by hindsight.
   - Each strategy is scored next day with real prices.
 - **News study:** a headline-reaction model trained from scratch (TF-IDF + logistic regression, and a
@@ -71,7 +71,7 @@ methods that can be checked.
   - A live replay matched the backtest engine exactly on three test days.
 
 ### 4. A dashboard that shows the truth
-- **Strategies page:** every method on one screen (both paper accounts, 18 shadow strategies, SPY). Each
+- **Strategies page:** every method on one screen (both paper accounts, 20 shadow strategies, SPY). Each
   shows its total return, return against SPY over the same days, worst drop, and what its research
   predicted. A record bar fills toward the ~6 months needed to judge.
 - **Other pages:**
@@ -153,7 +153,8 @@ now run in the shadow ledger (below) to see whether they hold up going forward.
 
 **Round two:** ten more published strategies (risk parity, minimum variance, canary momentum, sell in May,
 residual momentum and others) were tested the same way, with rules fixed first. All ten made money, and none
-beat a no-skill portfolio of the same assets on risk-adjusted return. [Results](docs/strategy_round_two.md)
+beat a no-skill portfolio of the same assets on risk-adjusted return. On 1996-2004, years they had never seen, five
+beat 60/40 (mostly by avoiding the dot-com crash), so the two sturdiest joined the shadow ledger. [Results](docs/strategy_round_two.md)
 
 ### 3. Shadow strategies (backtest 2022-2026, then a live forward record)
 
@@ -173,7 +174,7 @@ None cleared the significance bar. Momentum came closest, but these numbers are 
 list is today's companies, so stocks that later collapsed are missing from the history (survivorship
 bias). That is why these strategies are judged on the forward record, which has no such bias. The
 forward record is a few sessions old, too short to judge; the Strategies page tracks it daily, together
-with the 13 walk-forward passers.
+with the 13 walk-forward passers and two round-two strategies worth watching.
 
 ### 4. The risk-managed blend (live on its own paper account)
 

@@ -80,6 +80,10 @@ SHADOW_INFO: dict[str, dict] = {
                             about="Holds the 10 strongest of 2005's largest stocks over 6 months, with a SPY trend filter."),
     "dual_momentum":   dict(name="Dual momentum", family="Rotation",
                             about="US or international stocks, whichever is stronger over 6 months; bonds when both trail bonds."),
+    "canary_momentum": dict(name="Canary momentum", family="Rotation",
+                            about="Holds the 2 strongest asset classes; moves to bonds as emerging markets and Treasuries weaken."),
+    "accelerating_momentum": dict(name="Accelerating momentum", family="Rotation",
+                            about="US or international stocks, whichever has risen more over 1, 3 and 6 months; bonds when both fall."),
 }
 ORIGINAL_SHADOW = ["spy_hold", "spy_trend200", "weekly_reversal", "momentum_12_1", "shock_drift"]
 
@@ -105,6 +109,9 @@ WALK_FORWARD = [
     ("turn_of_month", False, 3.2, 0.39, -22.3),
     ("rsi2_etf", False, 1.8, 0.32, -16.1),
     ("vix_spike", False, 0.1, 0.06, -42.1),
+    # round two (docs/strategy_round_two.md, Dec 26, 2026): only the two that are shadowed
+    ("accelerating_momentum", True, 10.4, 0.80, -25.8),
+    ("canary_momentum", True, 6.8, 0.68, -21.4),
 ]
 WALK_FORWARD_SPY = dict(cagr_pct=13.4, sharpe=0.85, max_dd_pct=-32.0)
 

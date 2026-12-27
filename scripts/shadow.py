@@ -23,6 +23,7 @@ Added Dec 25, 2026: the 13 portfolio strategies that passed the walk-forward lab
 (WF_PARAMS, fixed here, not re-tuned). They trade their own universes (index, sector and
 asset-class ETFs, or 2005's largest stocks) with the weights in backtester/portfolio_strategies.py.
 Their history is the lab's walk-forward record, so `backtest` covers only the five above.
+Added Dec 26, 2026: canary_momentum and accelerating_momentum from round two, on the same terms.
 
     cd backend
     python ../scripts/shadow.py backtest [--sp500-only]   # history, 2021 -> now, judged like every other rule
@@ -76,7 +77,13 @@ WF_PARAMS = {
     "xs_momentum":          {"top_k": 10, "lookback_months": 6},
     "dual_momentum":        {"lookback_months": 6},
 }
-LIVE_STRATEGIES = STRATEGIES + list(WF_PARAMS)
+# Round two (docs/strategy_round_two.md): neither beat 60/40 in 2011-2026; both did in 1996-2004. Watched, not proven.
+ROUND_TWO_PARAMS = {
+    "canary_momentum":       {"top_k": 2},
+    "accelerating_momentum": {"safe": "IEF"},
+}
+LAB_PARAMS = {**WF_PARAMS, **ROUND_TWO_PARAMS}
+LIVE_STRATEGIES = STRATEGIES + list(LAB_PARAMS)
 
 
 # ---------------------------------------------------------------- data
@@ -246,15 +253,15 @@ def wf_targets(P: dict[str, pd.DataFrame], days: list[date], next_after_last: da
     The next session is appended as an empty row first: month_end_mask() treats the newest bar as
     a month end (nothing follows it), which would make the monthly strategies rebalance every day.
     With the real next date there, a bar is a month end only when it truly is."""
-    from app.services.backtester import portfolio_strategies as ps
+    from app.services.backtester import portfolio_strategies as ps, round_two
     idx = pd.DatetimeIndex(pd.to_datetime(list(P["close"].index)))
     nxt = pd.Timestamp(next_after_last)
     full = idx.append(pd.DatetimeIndex([nxt])) if nxt > idx[-1] else idx
     panel = {k: P[k].set_axis(idx).reindex(full) for k in ("open", "high", "low", "close", "volume")}
     panel["aux"] = panel["close"][["SPY"]]
     out = {}
-    for name, params in WF_PARAMS.items():
-        w = getattr(ps, name)(panel, **params)
+    for name, params in LAB_PARAMS.items():
+        w = getattr(round_two if name in ROUND_TWO_PARAMS else ps, name)(panel, **params)
         for d in days:
             row = w.loc[pd.Timestamp(d)]
             out[(d, name)] = {t: round(float(v), 6) for t, v in row.items() if np.isfinite(v) and v > 1e-9}
@@ -362,7 +369,7 @@ def run() -> None:
     wf = wf_targets(P, todo, nxt) if todo else {}
     for d in todo:
         for name in LIVE_STRATEGIES:
-            w = wf[(d, name)] if name in WF_PARAMS else sig.targets(name, d)
+            w = wf[(d, name)] if name in LAB_PARAMS else sig.targets(name, d)
             con.execute("insert or ignore into targets values (?,?,?,?,?)",
                         (d.isoformat(), name, json.dumps(w), now, int(d != last or last != today)))
             have[(d.isoformat(), name)] = w
