@@ -35,3 +35,26 @@ for paper orders.
 
 **Known weaknesses:** this period has now been searched with 34 portfolio strategies. The stock list has some
 survivorship bias, which the equal-weight benchmark shares.
+
+## Results (first and only run, Dec 26, 2026)
+
+Out of sample, 2011-01-03 to 2026-12-24. **All ten passed the lab's rule; none was an improvement.** Every one had a
+lower Sharpe than the no-skill portfolio of its universe, so none was added to the shadow ledger.
+
+| Strategy | Return/yr | Sharpe | Worst drop | No-skill Sharpe | No-skill worst drop | p (Holm) | Verdict |
+|---|---|---|---|---|---|---|---|
+| balanced_vol_target | +7.0% | 0.95 | -16.9% | 0.96 | -22.3% | 0.53 (1.00) | pass only |
+| low_max | +11.0% | 0.81 | -27.2% | 0.94 | -33.7% | 0.79 (1.00) | pass only |
+| accelerating_momentum | +10.4% | 0.80 | -25.8% | 0.96 | -22.3% | 0.86 (1.00) | pass only |
+| risk_parity | +4.8% | 0.75 | -18.2% | 0.96 | -22.3% | 0.83 (1.00) | pass only |
+| same_month | +12.0% | 0.71 | -37.9% | 0.94 | -33.7% | 0.96 (1.00) | pass only |
+| canary_momentum | +6.8% | 0.68 | -21.4% | 0.96 | -22.3% | 0.92 (1.00) | pass only |
+| residual_momentum | +9.7% | 0.61 | -33.3% | 0.94 | -33.7% | 0.98 (1.00) | pass only |
+| sell_in_may | +8.1% | 0.59 | -32.0% | 0.96 | -22.3% | 0.98 (1.00) | pass only |
+| min_variance | +2.9% | 0.59 | -18.2% | 0.96 | -22.3% | 0.97 (1.00) | pass only |
+| channel_breakout | +2.1% | 0.41 | -11.4% | 0.96 | -22.3% | 0.98 (1.00) | pass only |
+
+- `balanced_vol_target` came closest: about the same Sharpe as plain 60/40 with a smaller worst drop, for 2.2 points
+  less return a year.
+- All ten passing shows how low the lab's rule is in a long bull market: it asks whether a strategy made
+  money, not whether it was worth the trouble. Compare against the no-skill portfolio as well.

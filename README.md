@@ -22,7 +22,7 @@ methods that can be checked.
 |---|---|
 | **What it is** | Full-stack trading system: FastAPI backend, React dashboard, Alpaca brokerage integration, scheduled jobs, research scripts |
 | **Built** | June to December 2026, about 80 commits, by one developer |
-| **Size** | ~16,000 lines of Python service code (144 modules), ~3,800 lines of research scripts, ~5,200 lines of TypeScript, 454 unit tests |
+| **Size** | ~16,000 lines of Python service code (144 modules), ~3,800 lines of research scripts, ~5,200 lines of TypeScript, 468 unit tests |
 | **Runs** | 24/7 on a home PC under PM2: trading bot, dashboard, and a nightly shadow-test job |
 | **Money** | Paper (simulated) accounts only. Live trading requires typing `CONFIRM` and a config change |
 | **Stack** | Python 3.13, FastAPI, SQLAlchemy (async), SQLite, APScheduler, pandas/NumPy, PyTorch (one research script), React 18 + TypeScript, Tailwind, TanStack Query, Recharts |
@@ -150,6 +150,10 @@ halves of the period, and a profitable median setting. Over the same period, SPY
 **What this means:** 13 of 18 passed, and most lost less than the market in bad years. None beat simply
 holding SPY over 2011-2026, a long bull market that punishes any time spent in cash. The 13 that passed
 now run in the shadow ledger (below) to see whether they hold up going forward.
+
+**Round two:** ten more published strategies (risk parity, minimum variance, canary momentum, sell in May,
+residual momentum and others) were tested the same way, with rules fixed first. All ten made money, and none
+beat a no-skill portfolio of the same assets on risk-adjusted return. [Results](docs/strategy_round_two.md)
 
 ### 3. Shadow strategies (backtest 2022-2026, then a live forward record)
 
@@ -304,7 +308,7 @@ backend/app/
     blend/           the three-sleeve portfolio, ported from the notebook
     progress.py      every method's record for the Strategies page
   tasks/             scheduled jobs (scan, flatten, risk guard, reconcile)
-backend/tests/unit/  454 tests
+backend/tests/unit/  468 tests
 frontend/src/        React + TypeScript dashboard (pages, components, API clients)
 scripts/             research and operations (replay, walk-forward, shadow, news model, data download)
 notebooks/           the research notebook behind the blend

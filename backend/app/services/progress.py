@@ -127,6 +127,10 @@ REJECTED = [
     dict(name="5 walk-forward candidates", tested="2026-12-25",
          verdict="pullback_in_uptrend, short_term_reversal, turn_of_month, rsi2_etf and vix_spike failed the "
                  "fixed pass rule (mostly: losses once costs are tripled)."),
+    dict(name="6 economy-news and macro timing strategies", tested="2026-12-26",
+         verdict="None beat a fixed stock/bond mix with the same average exposure; news did not lead the indicators."),
+    dict(name="10 round-two portfolio strategies", tested="2026-12-26",
+         verdict="All made money, but none beat a no-skill portfolio of the same assets on risk-adjusted return."),
 ]
 
 
