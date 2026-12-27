@@ -59,4 +59,41 @@ lower Sharpe than the no-skill portfolio of its universe, so none was added to t
 - All ten passing shows how low the lab's rule is in a long bull market: it asks whether a strategy made
   money, not whether it was worth the trouble. Compare against the no-skill portfolio as well.
 
+## Second check: 1996-2004, years never used before
+
+Rules written and committed before the run (Dec 26, 2026). `cd backend; python ../scripts/round_two_early.py`
+
+The lab's data starts in 2003 and its scoring in 2005, so 1996-2004 is fresh. It includes the late-1990s boom and the
+2000-2002 crash. Index mutual funds stand in for the ETFs: VFINX (SPY), VWIGX (EFA), VEIEX (EEM), VFITX (IEF),
+VUSTX (TLT), VGSIX (VNQ, from mid-1996). There is no usable gold or commodity fund, so those assets are left out.
+
+- Only the seven asset-class strategies. The stock list was chosen by 2005 size, so using it earlier would
+  pick stocks by their future.
+- Settings are frozen at the ones each strategy uses now. Fills are at the next day's fund price, 5 bp a side.
+- **Works** means a higher Sharpe than 60/40 VFINX/VFITX over the same days, with a smaller worst drop.
+- With seven tries, one success could be luck. A strategy counts as confirmed only if it also met the
+  "improvement" bar in 2011-2026, which none did, so the most this can show is which ones deserve watching.
+
+### Result (one run, Dec 26, 2026)
+
+Six of seven met the "works" bar in 1996-2004. The first three columns are the committed test. The Sharpe ratios over
+T-bills are from follow-up checks chosen after seeing it (`scripts/round_two_early_checks.py`); both periods there use today's settings.
+
+| Strategy | Return/yr | Sharpe | Worst drop | Works? | Over T-bills 1996-2004 | ...trading 2 days late | Over T-bills 2011-2026 |
+|---|---|---|---|---|---|---|---|
+| 60/40 benchmark | +8.7% | 0.79 | -24.3% | - | 0.47 | - | 0.79 |
+| canary_momentum | +14.8% | 1.44 | -12.9% | yes | 1.07 | 0.91 | 0.54 |
+| min_variance | +8.9% | 1.84 | -5.0% | yes | 1.06 | 1.01 | 0.27 |
+| sell_in_may | +13.9% | 1.05 | -22.6% | yes | 0.77 | 0.69 | 0.49 |
+| accelerating_momentum | +13.9% | 1.03 | -24.3% | yes | 0.76 | 0.58 | 0.68 |
+| risk_parity | +7.7% | 1.24 | -7.1% | yes | 0.65 | 0.64 | 0.51 |
+| channel_breakout | +4.7% | 1.27 | -6.0% | yes | 0.27 | 0.22 | 0.27 |
+| balanced_vol_target | +5.4% | 0.68 | -24.1% | no | 0.24 | 0.24 | 0.81 |
+
+- **They helped when stocks crashed for years and bonds rallied, and not since.** Five beat 60/40 over T-bills in
+  1996-2004. None of those five did in 2011-2026.
+- `channel_breakout` only "worked" because the committed test ignored interest on cash (about 4% a year then).
+- `balanced_vol_target` is the reverse: weak then, level with 60/40 since. No strategy is clearly ahead in both periods.
+- `canary_momentum` and `accelerating_momentum` hold up best against the checks, and are the two worth a forward record.
+
 Both were added to the nightly shadow ledger on Dec 26, 2026 (first decisions: the Dec 28 close).
