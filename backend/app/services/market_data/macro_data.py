@@ -37,7 +37,7 @@ def _download(name: str, url: str, max_age: float) -> bytes:
     if path.exists() and time.time() - path.stat().st_mtime < max_age:
         return path.read_bytes()
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as r:
+        with urllib.request.urlopen(url, timeout=60) as r:
             body = r.read()
     except OSError:
         if path.exists():       # an old copy beats none: staleness is visible in the series' last date

@@ -64,3 +64,44 @@ Useful means a correlation of 0.5 or more between 10-day averages, and 0.3 or mo
   what a trader saw on the day.
 - 2011-2026 has been studied many times in this repo, and the ideas come from papers written about the
   same period. A pass earns a place in the shadow ledger, not real orders.
+
+## Results (first and only run, Dec 26, 2026)
+
+**No improvement found.** No news series led an indicator, none of the six strategies met all five marks, and our
+headline reader does not follow the Fed's index. Nothing here is used for trading or added to the shadow ledger.
+
+### Part A
+
+| Target | Predictor | t | Forecast error reduction | Leads? |
+|---|---|---|---|---|
+| claims, next 3 months | news level | +0.06 | +1.1% | no |
+| claims, next 3 months | news change | +0.77 | -4.7% | no |
+| claims, next 3 months | policy uncertainty | +0.61 | +1.1% | no |
+| credit spread, next month | news level | +0.34 | -0.3% | no |
+| credit spread, next month | news change | +0.71 | -0.2% | no |
+| credit spread, next month | policy uncertainty | -1.31 | -0.3% | no |
+| SPY, next month | news level | +0.25 | -0.4% | no |
+| SPY, next month | news change | -1.04 | -0.2% | no |
+| SPY, next month | policy uncertainty | +0.74 | -0.6% | no |
+
+### Part B: out of sample, 2011-01-03 to 2026-12-24
+
+| Strategy | Return/yr | Sharpe | Worst drop | Average in SPY | Static mix Sharpe | Luck p (Holm) | Marks missed |
+|---|---|---|---|---|---|---|---|
+| SPY held | +13.4% | 0.85 | -32.0% | - | - | - | benchmark |
+| price_trend (no news) | +10.0% | 0.82 | -19.7% | - | - | - | benchmark |
+| news_trend | +4.9% | 0.46 | -33.8% | 49% | 1.00 | 0.82 (1.00) | beats SPY, beats price trend, beats static mix, timing beats luck |
+| news_guarded_trend | +8.9% | 0.70 | -29.8% | 85% | 0.88 | 0.79 (1.00) | beats SPY, beats price trend, beats static mix, timing beats luck |
+| claims_guarded_trend | +10.6% | 0.73 | -32.0% | 93% | 0.85 | 0.95 (1.00) | beats SPY, beats price trend, beats static mix, timing beats luck |
+| credit_guarded_trend | +10.9% | 0.87 | -19.6% | 83% | 0.88 | 0.12 (0.73) | beats static mix, timing beats luck |
+| macro_vote | +8.2% | 0.85 | -24.9% | 63% | 0.95 | 0.32 (1.00) | beats static mix, timing beats luck |
+| macro_vote_vol | +6.9% | 0.78 | -21.4% | 59% | 0.96 | 0.53 (1.00) | beats SPY, beats price trend, beats static mix, timing beats luck |
+
+- `credit_guarded_trend` came closest: slightly above SPY's Sharpe with a -19.6% worst drop. But a static mix with the
+  same average weights did as well, and one in eight randomly shifted copies matched it.
+- Every static SPY/IEF mix beat the strategy it was matched to. Holding bonds helped; timing them with news did not.
+
+### Part C
+
+Over 85 days with enough data (8 economy headlines a day), the correlation with the Fed's index was +0.17 for levels and
++0.22 for changes. The archive has too few economy headlines to rebuild the index.

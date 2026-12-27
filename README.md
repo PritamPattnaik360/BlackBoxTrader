@@ -22,7 +22,7 @@ methods that can be checked.
 |---|---|
 | **What it is** | Full-stack trading system: FastAPI backend, React dashboard, Alpaca brokerage integration, scheduled jobs, research scripts |
 | **Built** | June to December 2026, about 80 commits, by one developer |
-| **Size** | ~16,000 lines of Python service code (144 modules), ~3,800 lines of research scripts, ~5,200 lines of TypeScript, 433 unit tests |
+| **Size** | ~16,000 lines of Python service code (144 modules), ~3,800 lines of research scripts, ~5,200 lines of TypeScript, 454 unit tests |
 | **Runs** | 24/7 on a home PC under PM2: trading bot, dashboard, and a nightly shadow-test job |
 | **Money** | Paper (simulated) accounts only. Live trading requires typing `CONFIRM` and a config change |
 | **Stack** | Python 3.13, FastAPI, SQLAlchemy (async), SQLite, APScheduler, pandas/NumPy, PyTorch (one research script), React 18 + TypeScript, Tailwind, TanStack Query, Recharts |
@@ -90,6 +90,7 @@ methods that can be checked.
 | How did the live paper account do? | Alpaca account history, Jun 22 - Dec 24, 2026 | **-7.2%**, against SPY at -0.3% over the same 131 days. 141 day trades, 45% won. |
 | Can a model filter out the bad trades? | Gradient-boosted "should I take this trade" model, gated on the holdout | It improved the holdout slightly but **failed the significance test**, so it isn't used. |
 | Do news headlines predict price moves? | 75,534 headline-stock rows, walk-forward month by month, three time horizons | **No.** AUC about 0.50 for both models and the rule score. |
+| Does economy-wide news help time the market? | Fed news-sentiment index, policy uncertainty, jobless claims and credit spreads, 2011-2026, rules committed before the run | **No.** None of 6 strategies beat a static stock/bond mix with the same average exposure, and news did not lead the indicators. [Study](docs/macro_news_study.md) |
 | Does a stocks-in-play breakout work? | Backtested on 5-minute bars, then re-checked on 1-minute bars | It passed on 5-minute bars and **lost money on 1-minute bars**: the tight stop is hit before the target more often than 5-minute bars show. |
 | Do classic portfolio strategies hold up? | Walk-forward 2011-2026, settings chosen on past years only, costs tripled as a stress test | **13 of 18 passed**, mostly with smaller drawdowns than the market. **None beat holding SPY** (13.4%/yr, Sharpe 0.85). |
 | Does the three-sleeve blend from the notebook work? | Backtest 2018-2026 after costs | **8.6%/yr, Sharpe 1.37, worst drop -5.1%**, against SPY's 14.1%/yr, Sharpe 0.80, worst drop -33.8%. It is now running on its own paper account to build a forward record. |
@@ -185,6 +186,10 @@ split between them in inverse proportion to their recent volatility:
 **Backtest, 2018-2026, after costs:** 8.6% a year, Sharpe 1.37, worst drop -5.1%. SPY over the same years:
 14.1% a year, Sharpe 0.80, worst drop -33.8%. This result is in-sample, so the blend now trades its own
 paper account to build an honest forward record. It halts automatically after a 5.4% drop from its high.
+
+**Idle cash (optional, `BLEND_CASH_SWEEP`):** about three quarters of the blend's equity sits in cash overnight. Holding
+it in a T-bill fund lifts the same backtest to 10.6% a year, Sharpe 1.67, worst drop -4.4%. The gain is interest, not
+trading skill, so it shrinks when short-term rates fall.
 
 ### Bugs that only measurement found
 - **Volume data:** Yahoo's 5-minute volume on liquid stocks was inflated 6-14x. That made 65% of readings look
@@ -299,7 +304,7 @@ backend/app/
     blend/           the three-sleeve portfolio, ported from the notebook
     progress.py      every method's record for the Strategies page
   tasks/             scheduled jobs (scan, flatten, risk guard, reconcile)
-backend/tests/unit/  433 tests
+backend/tests/unit/  454 tests
 frontend/src/        React + TypeScript dashboard (pages, components, API clients)
 scripts/             research and operations (replay, walk-forward, shadow, news model, data download)
 notebooks/           the research notebook behind the blend
