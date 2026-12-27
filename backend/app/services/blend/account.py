@@ -56,6 +56,7 @@ def account() -> dict:
         "equity": float(acct.equity),
         "last_equity": float(acct.last_equity) if acct.last_equity else float(acct.equity),
         "cash": float(acct.cash),
+        "gross": abs(float(acct.long_market_value or 0)) + abs(float(acct.short_market_value or 0)),
         "buying_power": float(acct.buying_power),
         "shorting_enabled": bool(getattr(acct, "shorting_enabled", False)),
         "trading_blocked": bool(acct.trading_blocked or acct.account_blocked),

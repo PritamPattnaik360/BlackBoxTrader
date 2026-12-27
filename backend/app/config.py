@@ -145,6 +145,8 @@ class Settings(BaseSettings):
     blend_dry_run: bool = False          # log the orders it would send instead of sending them
     blend_live_feed: str = "iex"         # today's minute bars: "iex" (free data plan) or "sip" (paid plan)
     blend_spy_proxy: str = "VOO"         # S&P 500 fund the vol-managed sleeve holds (never nets with SPY day trades)
+    blend_cash_sweep: bool = False       # hold idle cash in a T-bill ETF (app/services/blend/sweep.py)
+    blend_cash_etf: str = "SGOV"         # the T-bill ETF; reserved for the sweep on the blend account
     blend_stop_drawdown: float = 0.054   # close everything and halt below this fall from the equity high
 
     # Autonomous trading — set AUTO_START_AUTONOMOUS=true in .env to enable on boot

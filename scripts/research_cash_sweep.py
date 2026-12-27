@@ -39,6 +39,8 @@ from app.services.blend import params as P  # noqa: E402
 
 END = date(2026, 12, 4)
 BUFFER, GROSS_CAP, BAND, MAINTENANCE = 0.02, 1.8, 0.05, 0.30
+DEBIT_RATE = 0.065  # Alpaca's yearly rate on overnight margin debits
+LIVE_COSTS_BPS = (1.0, 5.0)
 NOISE_MAX = 2.0  # largest intraday position per $ of noise capital
 
 
@@ -112,6 +114,32 @@ def summary(net: pd.Series, bills: pd.Series, spy_on: dict) -> dict:
     return s
 
 
+def live_timing(blend, idle, risky, bil, month_ends: set) -> pd.DataFrame:
+    """The sweep as the live engine trades it. Each morning the target comes from the previous close's cash;
+    on days with monthly orders (month end and the momentum fill after it) it is also capped by what will be
+    left once they fill. The day's T-bill return is earned on what was held the night before."""
+    from app.services.blend import sweep as live_sweep
+    days = list(blend.index)
+    rows, held, top_up = [], 0.0, True
+    for i, day in enumerate(days):
+        ret = blend.at[day, "net"] + held * bil[day]
+        cost = 0.0
+        now = held * (1 + bil[day]) / (1 + ret)
+        if i > 0:
+            prev = days[i - 1]
+            monthly = day in month_ends or prev in month_ends
+            target = live_sweep.target_value(1.0, idle.get(prev, 0.0), risky.get(prev, 0.0))
+            if monthly:
+                target = min(target, live_sweep.target_value(1.0, idle.get(day, 0.0), risky.get(day, 0.0)))
+            if live_sweep.should_trade(now, target, 1.0, top_up):
+                cost, now = abs(target - now), target
+            top_up = monthly
+        held = now
+        debit = max(0.0, held - idle.get(day, 0.0)) * DEBIT_RATE / P.TRADING_DAYS
+        rows.append({"date": day, "held": held, **{f"net_{c}": ret - cost * c / 1e4 - debit for c in LIVE_COSTS_BPS}})
+    return pd.DataFrame(rows).set_index("date")
+
+
 def main() -> None:
     md = load(END)
     sleeves = pipeline.build_sleeves(md)
@@ -164,6 +192,16 @@ def main() -> None:
     by_year = (1 + added).groupby([d.year for d in added.index]).prod() - 1
     by_year["added"] = by_year["sweep"] - by_year["blend"]
     print("\nby year:\n" + by_year.map(pct).to_string())
+    live = live_timing(blend, idle, risky, bil, set(md.spy_dates[i] for i in sleeves.vol_weights))
+    live_s = {c: summary(live[f"net_{c}"], bil, spy_on) for c in LIVE_COSTS_BPS}
+    print("\nAS TRADED LIVE (blend/sweep.py: decided from last night's cash, bought or sold the next morning; added 2026-12-26)")
+    for c, s in live_s.items():
+        print(f"  {c:g} bp per side: return {s['net_cagr']:.1%}, vol {s['vol']:.1%}, Sharpe {s['net_sharpe']:.2f}, "
+              f"over T-bills {s['excess_sharpe']:.2f}, worst drop {s['max_dd']:.1%}")
+    debit = (live["held"] - idle.reindex(live.index)).clip(lower=0)
+    print(f"  T-bills held: average {live['held'].mean():.0%}; nights with a margin debit {int((debit > 0).sum())} of "
+          f"{len(live)}, largest {debit.max():.1%} of equity, costing {debit.mean() * DEBIT_RATE:.4%} a year (included); "
+          f"overnight gross max {(risky.reindex(live.index) + live['held']).max():.2f}x")
     out = data.CACHE / "research"
     out.mkdir(parents=True, exist_ok=True)
     sweep.to_csv(out / "cash_sweep_daily.csv")

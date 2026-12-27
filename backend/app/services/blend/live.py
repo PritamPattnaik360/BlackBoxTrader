@@ -11,6 +11,7 @@ Three sleeves share one Alpaca account, each with capital = blend weight x equit
 `tick()` runs every 20 seconds. Times follow each session's own open O and close C, so half days work:
   any time   monthly preparation in a background thread when a rebalance is due (a month-end session,
              a missed one, or the first start)
+  O+5m       optional (settings.blend_cash_sweep): idle cash into or out of a T-bill ETF (see sweep.py)
   O+30m ...  noise decisions every 30 minutes from the bar that just closed; market orders at once
   C-20m      monthly orders for the closing auction: SPY-proxy rebalance, then pending momentum fills
   C-15m      noise positions closed with market-on-close orders (C-10m: at market if that was missed)
@@ -36,7 +37,7 @@ import numpy as np
 import pandas as pd
 
 from app.config import settings
-from app.services.blend import account, core, data, pipeline
+from app.services.blend import account, core, data, pipeline, sweep
 from app.services.blend import params as P
 
 logger = logging.getLogger(__name__)
@@ -76,6 +77,7 @@ def _fresh_state() -> dict:
         "momentum": None,                       # pending or last momentum decision
         "momentum_decided_for": None, "momentum_held": {},
         "noise_day": None, "worker_error": None,
+        "sweep": None,                          # last look at the idle cash
     }
 
 
@@ -189,6 +191,8 @@ def tick(now: datetime | None = None) -> None:
             if session is not None:
                 open_, close_ = session["open"], session["close"]
                 minutes = lambda k: timedelta(minutes=k)  # noqa: E731
+                if settings.blend_cash_sweep and open_ + minutes(5) <= now < open_ + minutes(25):
+                    actions.append(("cash sweep", lambda: _sweep_cash(state, today, acct)))
                 if open_ + minutes(30) <= now < close_ - minutes(15):
                     actions.append(("noise", lambda: _noise_step(state, now, session)))
                 if close_ - minutes(20) <= now < close_ - minutes(11):
@@ -454,7 +458,7 @@ def momentum_orders(targets: dict[str, float], capital: float, held: dict[str, f
 
 
 def _fill_momentum(momentum: dict, capital: float) -> None:
-    exclude = {*P.NOISE_SYMBOLS, settings.blend_spy_proxy}
+    exclude = {*P.NOISE_SYMBOLS, settings.blend_spy_proxy, settings.blend_cash_etf}
     held = {} if settings.blend_dry_run else {s: q for s, q in account.positions().items() if s not in exclude}
     symbols = sorted(set(momentum["targets"]) | set(held))
     prices = data.latest_prices(symbols, settings.blend_live_feed)
@@ -479,6 +483,46 @@ def _fill_momentum(momentum: dict, capital: float) -> None:
                                ref_price=prices.get(symbol), note=f"to {target}")
         except Exception as e:
             logger.error(f"[BLEND] momentum order for {symbol} failed: {e}")
+
+
+# --------------------------------------------------------------------------------------------------
+# Idle cash
+# --------------------------------------------------------------------------------------------------
+
+
+def _sweep_cash(state: dict, today: date, acct: dict) -> None:
+    """Once a day: move the T-bill holding to its target (rules in sweep.py)."""
+    previous = state.get("sweep") or {}
+    if not state["initialized"] or previous.get("date") == today.isoformat():
+        return
+    etf = settings.blend_cash_etf
+    price = data.latest_prices([etf], settings.blend_live_feed)[etf]
+    shares = int(previous.get("shares", 0) if settings.blend_dry_run else account.positions().get(etf, 0))
+    equity, held = acct["equity"], shares * price
+    # A dry-run holding was never paid for, so the account's cash and gross don't include it.
+    booked = 0.0 if settings.blend_dry_run else held
+    target = sweep.target_value(equity, acct["cash"] + booked, acct["gross"] - booked)
+
+    rebalance, momentum = state.get("rebalance"), state.get("momentum")
+    day = today.isoformat()
+    due = bool((rebalance and not rebalance["sent"] and rebalance["trade_date"] <= day)
+               or (momentum and not momentum["sent"] and momentum["fill_date"] <= day))
+    if due:  # leave room for this afternoon's closing-auction orders
+        source = rebalance if rebalance and not rebalance["sent"] and rebalance["trade_date"] <= day else state
+        targets = (momentum["targets"] if momentum and not momentum["sent"] and momentum["fill_date"] <= day
+                   else state["momentum_held"])
+        target = min(target, sweep.target_value(
+            equity, *sweep.after_monthly_orders(equity, source["weights"], source["vol_weight"], targets)))
+
+    want = int(target / price)
+    top_up = bool(previous.get("monthly_orders", True))  # first run, or monthly orders filled last session
+    trade = want != shares and sweep.should_trade(held, want * price, equity, top_up)
+    # Recorded before the order goes out: a rejected order must not be re-sent every 20 seconds.
+    state["sweep"] = {"date": day, "etf": etf, "shares": want if trade else shares, "target": target,
+                      "monthly_orders": due}
+    if trade:
+        account.submit(etf, want - shares, on_close=False, sleeve="cash_sweep", ref_price=price,
+                       note=f"to {want} shares")
 
 
 # --------------------------------------------------------------------------------------------------
@@ -630,12 +674,13 @@ def status() -> dict:
     try:
         acct = account.account()
         held = account.positions()
-        exclude = {*P.NOISE_SYMBOLS, settings.blend_spy_proxy}
+        exclude = {*P.NOISE_SYMBOLS, settings.blend_spy_proxy, settings.blend_cash_etf}
         momentum = {s: q for s, q in held.items() if s not in exclude}
         result["equity"] = acct["equity"]
         result["positions"] = {
             "noise": {s: held[s] for s in P.NOISE_SYMBOLS if s in held},
             "vol_spy": {settings.blend_spy_proxy: held.get(settings.blend_spy_proxy, 0)},
+            "cash_sweep": {settings.blend_cash_etf: held.get(settings.blend_cash_etf, 0)},
             "momentum": {"long": sum(q > 0 for q in momentum.values()), "short": sum(q < 0 for q in momentum.values())},
         }
     except Exception as e:

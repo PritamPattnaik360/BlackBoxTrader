@@ -300,6 +300,7 @@ The notebook reports 8.5% a year, 6.1% volatility, Sharpe 1.37 and a −5.2% wor
 - **Own account.** The blend holds 100+ long and short stocks overnight, which the day-trade bot's 15:50 flatten, 15% hard stops and breaker would interfere with. Create a second Alpaca paper account and set `BLEND_ENABLED=true`, `BLEND_ALPACA_API_KEY`, `BLEND_ALPACA_SECRET_KEY` in `backend/.env` (see `.env.example`). `BLEND_DRY_RUN=true` logs the orders instead of sending them.
 - **Starting.** On first start it prepares in the background (about 10 minutes of downloads), then opens all three sleeves at the next session's closing auction.
 - **Watching it.** `GET /api/v1/blend/status` (weights, pending rebalances, positions per sleeve, drawdown), `GET /api/v1/blend/orders` (every order with the price it was sized from; after 3 months check that costs are at most 1.5 bp for ETFs and 7.5 bp for stocks), `POST /api/v1/blend/halt`.
+- **Idle cash.** `BLEND_CASH_SWEEP=true` holds the account's idle cash in a T-bill ETF (`BLEND_CASH_ETF`, default SGOV), adjusted once each morning after the first rebalance. Off by default. Rules: `backend/app/services/blend/sweep.py`; evidence: `scripts/research_cash_sweep.py`.
 - **Backtest.** `cd backend; python ../scripts/blend_backtest.py` runs the same code over 2016 onward on Alpaca data (first run downloads ~25 minutes, cached in `data/cache/blend/`).
 
 ## Market indicators and indicator strategies
