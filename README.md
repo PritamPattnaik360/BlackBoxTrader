@@ -97,6 +97,95 @@ methods that can be checked.
 Full walk-forward tables: [docs/walk_forward_results.md](docs/walk_forward_results.md). The pass rule, fixed in
 advance: [docs/walk_forward_lab.md](docs/walk_forward_lab.md).
 
+## Every strategy I tested, and how it did
+
+Four groups of strategies were tested, in the order I built them. All results include trading costs.
+
+### 1. Day-trading ideas (5-minute replay, 534 stocks, 2022-2026)
+
+Each idea was developed on 2022-2024 and then judged once on 2025-2026 (the holdout), which it had never
+seen. To reach live trading it had to clear a t-statistic of 2 on the holdout.
+
+| Idea | What it does | Result |
+|---|---|---|
+| The bot's own signal | Momentum, mean reversion, indicators, VWAP, opening range, relative volume and news, combined into one score | **Rejected.** Lost money in every year: -1.7 bps/day in development, -2.8 in holdout. No stop or target variant fixed it |
+| Trade filter model | Gradient-boosted model that skips trades it expects to lose | **Rejected.** A slight holdout improvement that failed the significance test |
+| Headline sentiment | Rules, logistic regression and a small neural network on 75,000 headline-stock pairs | **Rejected.** AUC about 0.50, no better than a coin flip |
+| Volatility bands | Trade only calm stocks, or only wild ones | **Rejected.** Wins and losses grew together; no band was reliably profitable |
+| SPY last-half-hour momentum | Follow the day's direction into the close | **Rejected.** Right 48-49% of the time |
+| Stocks-in-play breakout | Opening-range breakout on the day's most active stocks | **Rejected.** Profitable on 5-minute bars, lost money on 1-minute bars |
+| Shorting in bear markets | Short entries when the market regime is bearish | **Rejected.** Past gains came only from the market falling, not from stock picking |
+
+### 2. Published portfolio strategies (walk-forward lab, 2011-2026)
+
+Eighteen daily strategies from published research. Each year's settings were chosen using earlier years
+only. To pass, a strategy needed a Sharpe of at least 0.4, a profit at triple costs, a profit in both
+halves of the period, and a profitable median setting. Over the same period, SPY returned 13.4% a year
+(Sharpe 0.85, worst drop -32.0%).
+
+| Strategy | What it does | Return/yr | Sharpe | Worst drop | Passed? |
+|---|---|---|---|---|---|
+| Volatility-targeted SPY | SPY sized to 15% yearly volatility, never leveraged | +10.4% | 0.84 | -19.8% | Yes |
+| Asset-class momentum† | Top 3 of 8 asset-class ETFs by 6-month return | +9.0% | 0.84 | -19.6% | Yes |
+| Low-volatility stocks | The 10 calmest large stocks, monthly | +10.5% | 0.83 | -25.0% | Yes |
+| Stocks/bonds trend switch | SPY above its 150-day average, otherwise Treasuries | +9.6% | 0.78 | -31.5% | Yes |
+| Near 52-week high | 10 large stocks closest to their 52-week high, in uptrends | +9.2% | 0.76 | -17.1% | Yes |
+| Trend risk parity | 8 asset classes, each held above its average, sized by volatility | +3.8% | 0.74 | -7.8% | Yes |
+| Breadth timing† | All large stocks while at least half are above their 200-day average | +8.2% | 0.70 | -27.4% | Yes |
+| Low-vol with trend filter† | Low-volatility stocks, in cash when SPY is below its 200-day average | +6.8% | 0.68 | -15.4% | Yes |
+| Index dip buying (IBS) | Index ETFs that close near the day's low in an uptrend | +4.4% | 0.66 | -15.4% | Yes |
+| Sector momentum | The 4 strongest sector ETFs over 12 months | +8.3% | 0.64 | -20.2% | Yes |
+| Bonds & gold trend† | TLT, IEF and GLD, each held above its 150-day average | +4.1% | 0.60 | -15.4% | Yes |
+| Large-cap momentum | The 10 strongest large stocks over 6 months | +7.9% | 0.58 | -23.7% | Yes |
+| Dual momentum | US or international stocks, or bonds when both lag | +6.7% | 0.55 | -31.0% | Yes |
+| Pullback in uptrend | Buy a stock at a 10-day low while above its 200-day average | +5.4% | 0.52 | -16.3% | No: loses at triple costs |
+| Short-term reversal | Buy the week's biggest losers among stocks in uptrends | +6.5% | 0.42 | -38.0% | No: loses at triple costs |
+| Turn of the month | Hold SPY over the last and first days of each month | +3.2% | 0.39 | -22.3% | No: Sharpe below 0.4 |
+| RSI(2) on index ETFs | Buy deeply oversold index ETFs in an uptrend | +1.8% | 0.32 | -16.1% | No: Sharpe below 0.4 |
+| VIX spike | Buy SPY for 10 days after a jump in VIX | +0.1% | 0.06 | -42.1% | No: lost money in the second half |
+
+† Added after the first run on real prices, and judged by the same rule.
+
+**What this means:** 13 of 18 passed, and most lost less than the market in bad years. None beat simply
+holding SPY over 2011-2026, a long bull market that punishes any time spent in cash. The 13 that passed
+now run in the shadow ledger (below) to see whether they hold up going forward.
+
+### 3. Shadow strategies (backtest 2022-2026, then a live forward record)
+
+Five simple strategies, fixed in advance from the research literature. Each was backtested on the
+replay's stocks, then run every evening since Dec 18, 2026, without placing orders. Development is
+2022-2024; the holdout is 2025-2026.
+
+| Strategy | What it does | Development return/yr (Sharpe) | Holdout return/yr (Sharpe) | Passed t ≥ 2? |
+|---|---|---|---|---|
+| SPY buy & hold | The benchmark | +10.1% (0.58) | +18.5% (1.09) | Benchmark |
+| SPY 200-day trend | SPY above its 200-day average, otherwise cash | +7.2% (0.64) | +12.7% (1.10) | No (t 1.46) |
+| Weekly losers rebound | The 20 biggest 5-day losers, held a week | +18.8% (0.53) | +30.6% (0.92) | No (t 1.21) |
+| 12-1 month momentum | The 20 strongest stocks of the past year, skipping the last month | +40.6% (1.31) | +72.1% (1.42) | No (t 1.89) |
+| Post-news drift | Stocks that jumped 4%+ beyond SPY on 3x volume, held 20 days | +18.5% (0.71) | +16.1% (0.84) | No (t 1.11) |
+
+None cleared the significance bar. Momentum came closest, but these numbers are inflated: the stock
+list is today's companies, so stocks that later collapsed are missing from the history (survivorship
+bias). That is why these strategies are judged on the forward record, which has no such bias. The
+forward record is a few sessions old, too short to judge; the Strategies page tracks it daily, together
+with the 13 walk-forward passers.
+
+### 4. The risk-managed blend (live on its own paper account)
+
+Three sleeves from the [research notebook](notebooks/risk_managed_blend.ipynb). Each month, capital is
+split between them in inverse proportion to their recent volatility:
+
+- **Noise breakout:** day-trades SPY and QQQ when price leaves a "noise band" around the open; always
+  flat at the close.
+- **Volatility-managed S&P 500:** holds more of the index when markets are calm, less when they are
+  turbulent.
+- **Market-neutral momentum:** each month, buys the top 10% and shorts the bottom 10% of the 1,000 most
+  traded US stocks by 12-1 month return.
+
+**Backtest, 2018-2026, after costs:** 8.6% a year, Sharpe 1.37, worst drop -5.1%. SPY over the same years:
+14.1% a year, Sharpe 0.80, worst drop -33.8%. This result is in-sample, so the blend now trades its own
+paper account to build an honest forward record. It halts automatically after a 5.4% drop from its high.
+
 ### Bugs that only measurement found
 - **Volume data:** Yahoo's 5-minute volume on liquid stocks was inflated 6-14x. That made 65% of readings look
   like unusual activity, against 12% with real volume. Relative volume is now computed from Alpaca, by time
